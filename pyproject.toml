@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "failure-graph-explorer"
+version = "1.0.0"
+description = "Stitch structured MLOps logs into an evidence-linked failure graph and explore it in a dashboard."
+readme = "README.md"
+requires-python = ">=3.9"
+dependencies = []
+
+[project.scripts]
+failure-graph-serve = "failure_graph_explorer.server:main"
+failure-graph-export = "failure_graph_explorer.export:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+failure_graph_explorer = ["assets/*"]

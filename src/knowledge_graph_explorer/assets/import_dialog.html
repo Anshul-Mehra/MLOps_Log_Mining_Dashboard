@@ -1,0 +1,30 @@
+<dialog id="import-dialog" aria-labelledby="import-title" data-max-bytes="{{MAX_BYTES}}">
+  <div class="dialog-heading">
+    <div><h2 id="import-title">Load logs</h2><p>Pick a bundled scenario, or import your own JSON or NDJSON events. Logs are processed by the local Python server and never leave this machine.</p></div>
+    <button type="button" class="icon-button close-dialog" id="close-import" aria-label="Close"><svg class="icon"><use href="#i-x"/></svg></button>
+  </div>
+  <div class="dialog-body">
+    <div class="sample-picker">
+      <label class="paste-label" for="sample-select">Bundled scenarios</label>
+      <div class="sample-row">
+        <select id="sample-select">{{SAMPLE_OPTIONS}}</select>
+        <button type="button" class="button secondary" id="load-sample">Open</button>
+        <a class="text-button" id="download-sample" title="Download the selected log file" download><svg class="icon"><use href="#i-download"/></svg><span class="sr-only">Download the selected log file</span></a>
+      </div>
+    </div>
+    <div class="dialog-divider">or import your own</div>
+    <div class="file-picker"><span class="metric-icon violet"><svg class="icon"><use href="#i-upload"/></svg></span><div><label for="log-file">Choose a log file</label><input type="file" id="log-file" accept=".json,.ndjson,.jsonl,.txt,application/json,application/x-ndjson,text/plain"><small>Up to {{MAX_EVENTS}} events and 2 MB.</small></div></div>
+    <label class="paste-label" for="log-text">Or paste events</label>
+    <textarea id="log-text" rows="5" spellcheck="false" placeholder="Paste a JSON array, {&quot;events&quot;: [...]}, or NDJSON (one event per line)."></textarea>
+    <details class="schema">
+      <summary>Supported fields and relationship rules</summary>
+      <p>Each event needs <code>timestamp</code> (ISO 8601 with a timezone), <code>service</code>, <code>host</code> and <code>event_type</code>. Aliases <code>ts</code>, <code>service_name</code>, <code>hostname</code>, <code>event</code>, <code>id</code> and <code>severity</code> also work.</p>
+      <p>Links use <code>event_id</code> with <code>attributes.caused_by_event_id</code> or <code>attributes.parent_event_id</code> (legacy top-level references also work), or <code>trace_id</code> with <code>span_id</code> and <code>parent_span_id</code>. Events with no explicit link are joined to the previous event in the same trace, or run when there is no trace. Those sequence links show order, not cause.</p>
+    </details>
+    <p class="form-error" id="import-error" role="alert" hidden></p>
+  </div>
+  <div class="dialog-footer">
+    <span></span>
+    <button type="button" class="button primary" id="import-events">Load logs</button>
+  </div>
+</dialog>

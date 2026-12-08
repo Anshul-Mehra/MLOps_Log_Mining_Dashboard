@@ -1,0 +1,223 @@
+[
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-001",
+    "timestamp": "2026-11-20T23:45:00.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-02",
+    "environment": "prod",
+    "event_type": "training_completed",
+    "level": "INFO",
+    "trace_id": "trace-train-4950",
+    "run_id": "train-4950",
+    "span_id": "training-run",
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "price_elasticity"
+    },
+    "message": "Training of price_elasticity completed."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-002",
+    "timestamp": "2026-11-20T23:45:02.300Z",
+    "service": "trainer",
+    "host": "gpu-worker-02",
+    "environment": "prod",
+    "event_type": "checkpoint_cleanup_failed",
+    "level": "WARN",
+    "trace_id": "trace-train-4950",
+    "run_id": "train-4950",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "checkpoints_kept": 12
+    },
+    "message": "Checkpoint cleanup failed; 12 checkpoints kept on disk."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-003",
+    "timestamp": "2026-11-20T23:45:04.100Z",
+    "service": "model-registry",
+    "host": "registry-01",
+    "environment": "prod",
+    "event_type": "registry_heartbeat_failed",
+    "level": "ERROR",
+    "trace_id": null,
+    "run_id": null,
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "HEARTBEAT_TIMEOUT",
+      "type": "network",
+      "retryable": true
+    },
+    "attributes": {},
+    "message": "registry-01 missed heartbeat to the load balancer."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-004",
+    "timestamp": "2026-11-20T23:45:05.120Z",
+    "service": "model-registry",
+    "host": "registry-01",
+    "environment": "prod",
+    "event_type": "registry_unavailable",
+    "level": "ERROR",
+    "trace_id": null,
+    "run_id": null,
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "REGISTRY_UNAVAILABLE",
+      "type": "availability",
+      "retryable": true
+    },
+    "attributes": {
+      "caused_by_event_id": "evt-reg-003"
+    },
+    "message": "Model registry is not accepting requests (503)."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-005",
+    "timestamp": "2026-11-20T23:45:05.760Z",
+    "service": "trainer",
+    "host": "gpu-worker-02",
+    "environment": "prod",
+    "event_type": "artifact_upload_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-4950",
+    "run_id": "train-4950",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "ARTIFACT_UPLOAD_FAILED",
+      "type": "dependency_failure",
+      "retryable": true
+    },
+    "attributes": {
+      "caused_by_event_id": "evt-reg-004"
+    },
+    "message": "Upload of price_elasticity artifact failed: registry returned 503."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-006",
+    "timestamp": "2026-11-20T23:45:06.150Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "run_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-4950",
+    "run_id": "train-4950",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "RUN_FAILED",
+      "type": "dependency_failure",
+      "retryable": true
+    },
+    "attributes": {
+      "caused_by_event_id": "evt-reg-005"
+    },
+    "message": "Run train-4950 failed."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-007",
+    "timestamp": "2026-11-20T23:45:11.250Z",
+    "service": "orchestrator",
+    "host": "orchestrator-02",
+    "environment": "prod",
+    "event_type": "deployment_requested",
+    "level": "INFO",
+    "trace_id": null,
+    "run_id": "deploy-4951",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "fraud_scorer",
+      "model_version": "4812"
+    },
+    "message": "Requested deployment of fraud_scorer 4812."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-008",
+    "timestamp": "2026-11-20T23:45:12.950Z",
+    "service": "serving",
+    "host": "serving-02",
+    "environment": "prod",
+    "event_type": "model_load_failed",
+    "level": "ERROR",
+    "trace_id": null,
+    "run_id": "deploy-4951",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "MODEL_FETCH_FAILED",
+      "type": "dependency_failure",
+      "retryable": true
+    },
+    "attributes": {
+      "caused_by_event_id": "evt-reg-004"
+    },
+    "message": "serving-02 could not fetch model 4812 from the registry."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-009",
+    "timestamp": "2026-11-20T23:45:13.250Z",
+    "service": "orchestrator",
+    "host": "orchestrator-02",
+    "environment": "prod",
+    "event_type": "deploy_failed",
+    "level": "ERROR",
+    "trace_id": null,
+    "run_id": "deploy-4951",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "DEPLOY_FAILED",
+      "type": "dependency_failure",
+      "retryable": true
+    },
+    "attributes": {
+      "caused_by_event_id": "evt-reg-008"
+    },
+    "message": "Deployment deploy-4951 failed: model could not be loaded."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-reg-010",
+    "timestamp": "2026-11-20T23:46:15.250Z",
+    "service": "model-registry",
+    "host": "registry-01",
+    "environment": "prod",
+    "event_type": "node_health_check_passed",
+    "level": "INFO",
+    "trace_id": null,
+    "run_id": null,
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {},
+    "message": "registry-01 passed health check after restart."
+  }
+]
