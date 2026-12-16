@@ -242,7 +242,7 @@
 
     // The server's home page starts on the file list; a chosen log starts on its graph.
     const show = () => {
-      const home = $("import-dialog") && !location.search && nodes.length ? "files" : "graph";
+      const home = "graph";
       const hash = location.hash.slice(1);
       const view = views.includes(hash) ? hash : home;
       for (const name of views) $(`view-${name}`).hidden = name !== view;
