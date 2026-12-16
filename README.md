@@ -1,6 +1,7 @@
-# MLOps Data Platform Log mining System
+# MLOps Data Platform Log Mining System
 
-Stitches structured MLOps logs into an evidence-linked failure graph,
+This is a structured MLOps logs mining dashboard that turns logs accross
+various ML Ops components into an evidence-linked Knowledge graph,
 so you can trace a failure back to its cause across services, runs and hosts.
 Every link shows the field or rule that produced it.
 
