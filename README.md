@@ -1,5 +1,6 @@
 # MLOps Data Platform Log mining System
 
+![alt text](image.png)
 Stitches structured MLOps logs into an evidence-linked failure graph,
 so you can trace a failure back to its cause across services, runs and hosts.
 Every link shows the field or rule that produced it.
