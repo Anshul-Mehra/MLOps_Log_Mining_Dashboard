@@ -216,7 +216,73 @@
   $("zoom-fit").addEventListener("click", () => { autoFit = true; fit(); $("graph-viewport").scrollTo(0, 0); });
   new ResizeObserver(fit).observe($("graph-viewport"));
   render();
+  setupPane();
   setupImport();
+
+  // ---- Side pane and its three views ------------------------------------
+  function setupPane() {
+    const root = document.documentElement, pane = $("side-pane");
+    const narrow = window.matchMedia("(max-width: 820px)");
+    const views = ["files", "graph", "health"];
+    // Storage can be unavailable (file://, private windows); the pane still works.
+    const stored = () => { try { return localStorage.getItem("pane") === "collapsed"; } catch { return false; } };
+    let collapsed = stored(), open = false;
+
+    const paint = () => {
+      root.classList.toggle("pane-collapsed", collapsed && !narrow.matches);
+      root.classList.toggle("pane-visible", open && narrow.matches);
+      pane.inert = narrow.matches && !open;
+      $("pane-backdrop").hidden = !(open && narrow.matches);
+      $("pane-open").setAttribute("aria-expanded", String(open));
+      const label = narrow.matches ? "Close pane" : collapsed ? "Expand pane" : "Collapse pane";
+      $("pane-toggle").setAttribute("aria-label", label);
+      $("pane-toggle").title = label;
+      $("pane-toggle").setAttribute("aria-expanded", String(narrow.matches ? open : !collapsed));
+    };
+
+    // The server's home page starts on the file list; a chosen log starts on its graph.
+    const show = () => {
+      const home = $("import-dialog") && !location.search && nodes.length ? "files" : "graph";
+      const hash = location.hash.slice(1);
+      const view = views.includes(hash) ? hash : home;
+      for (const name of views) $(`view-${name}`).hidden = name !== view;
+      for (const link of document.querySelectorAll(".pane-button")) {
+        if (link.dataset.view === view) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      open = false;
+      paint();
+      window.scrollTo(0, 0);
+    };
+
+    $("pane-toggle").addEventListener("click", () => {
+      if (narrow.matches) { open = false; paint(); $("pane-open").focus(); return; }
+      collapsed = !collapsed;
+      try { localStorage.setItem("pane", collapsed ? "collapsed" : "open"); } catch { /* not saved */ }
+      paint();
+    });
+    $("pane-open").addEventListener("click", () => { open = true; paint(); $("pane-toggle").focus(); });
+    $("pane-backdrop").addEventListener("click", () => { open = false; paint(); });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape" && open) { open = false; paint(); $("pane-open").focus(); }
+    });
+    // Clicking the current section does not change the hash, so close the drawer here.
+    for (const link of document.querySelectorAll(".pane-button")) {
+      link.addEventListener("click", () => { open = false; paint(); });
+    }
+    for (const button of document.querySelectorAll(".segment")) {
+      button.addEventListener("click", () => {
+        const folder = button.dataset.folder;
+        for (const other of document.querySelectorAll(".segment")) other.setAttribute("aria-pressed", String(other === button));
+        for (const group of document.querySelectorAll(".file-group")) group.hidden = Boolean(folder) && group.dataset.folder !== folder;
+      });
+    }
+    narrow.addEventListener("change", () => { open = false; paint(); });
+    window.addEventListener("hashchange", show);
+    show();
+    // Animate only later changes, not the saved state being restored on load.
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("pane-ready")));
+  }
 
   // ---- Import dialog (only present when served by server.py) -------------
   // The page never parses logs itself: it sends the text to the Python server,

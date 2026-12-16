@@ -1,41 +1,103 @@
-# MLOps Data Platform Log Mining System
+# MLOps Data Platform Log mining System
 
-This is a structured MLOps logs mining dashboard that turns logs accross
-various ML Ops components into an evidence-linked Knowledge graph,
+Stitches structured MLOps logs into an evidence-linked failure graph,
 so you can trace a failure back to its cause across services, runs and hosts.
 Every link shows the field or rule that produced it.
 
 All logic is in Python, with no third-party dependencies (Python 3.9+). The same code serves
 the interactive dashboard on your machine.
 
-## Launch Project - Quick start
+## Quick start
+
+You need Python 3.9 or newer. There is nothing to install.
+
+From the project root (the folder that holds `run_dashboard.py`):
 
 ```bash
-python run_dashboard.py --open   # Opens your browser
+python run_dashboard.py --open          # starts the server and opens your browser
+python run_dashboard.py --port 8080     # use another port
 ```
+
+Use `python3` (macOS, Linux) or `py` (Windows) if `python` is not found. The dashboard is at
+http://127.0.0.1:8000/. Press Ctrl+C to stop it.
+
+## Sections
+A sliding pane on the left switches between three views.
+
+* **Log files** lists every file under `data/` (plus logs imported in this session), each with an Open Knowledge graph button.
+* **Knowledge graph** is the event graph, evidence inspector and timeline.
+* **Platform Health** is one row per service, added up across every file under `data/`. Imported logs are not counted.
+
+### How Platform Health is calculated
+
+|Column|Meaning|
+|-|-|
+|Status|Failing above a 50% failure rate, Degraded with any failure, otherwise Healthy|
+|Failures / Failure rate|Failure events of the service / all its events|
+|Blast radius / Impacted services|Other services with failures caused by this one, following logged causes only|
+|Most common failure|Most frequent failing event type, with its count|
+|Last failure (UTC)|Time of the latest failure|
+|Depends on|Declared in `assets/service_dependencies.json`, edit it to match your platform|
+
+## Export without a server
+
+Writes the graph JSON and a standalone HTML dashboard to `output/`.
+
+```bash
+python tools/mlops_data_platform_log_mining_dashboard.py data/batch/batch_ingest_disk_pressure_2026-11-22.json
+```
+
+Without a file name it uses the training and deploy scenario, or the first log in `data/` if that
+file is absent. In a standalone file, Platform Health covers only the exported log.
+Add `-o` and `--html` to choose output paths, and `--help` to see the filters.
+
+## Install as a package (optional)
+
+```bash
+pip install -e .
+failure-graph-serve --open
+```
+
+With a regular `pip install .`, `data/` is not part of the package, so pass
+`--data-dir /path/to/data` to the server and a log path to `failure-graph-export`.
+
+## Troubleshooting
+
+|What you see|Fix|
+|-|-|
+|`ModuleNotFoundError: No module named 'knowledge_graph_explorer.…'`|Files are missing from `src/knowledge_graph_explorer/`. Compare it with the project layout below. When copying an update over the project, merge folders; do not replace them.|
+|`can't open file 'run_dashboard.py'`|Change to the project root first.|
+|`could not start the server`|The port is in use. Run with `--port 8080`.|
+|Page shows `{{...}}` placeholders|You opened `assets/dashboard.html` directly. It is a template; start the server instead.|
+|Log files view is empty|Put `.json`, `.ndjson` or `.jsonl` logs under `data/batch/` or `data/streaming/`.|
 
 ## Project layout
 ```
 failure-graph-explorer/
-├── run_dashboard.py                                # start the dashboard at http://127.0.0.1:8000/
-├── pyproject.toml                                  
+├── run_dashboard.py                  # start the dashboard
+├── pyproject.toml
 ├── src/knowledge_graph_explorer/
-│   ├── stitching.py                                # parsing, validation, relationship rules, filter/traverse/layout
-│   ├── dashboard.py                                # graph → self-contained HTML (positions, edges, inspector, timeline)
-│   ├── server.py                                   # local web server: dashboard, log import, downloads
-│   ├── export.py                                   # batch export: graph JSON + standalone HTML (jobs, notebooks)
-│   ├── __main__.py                                 # python -m failure_graph_explorer [serve|export]
-│   └── assets/                                     # dashboard.html, dashboard.js (view only), import_dialog.html, styles.css
-├── tools/mlops_platform_monitoring_dashboard.py    # export entry point kept at its 
-├── schemas/event_catalog.json                      # event types and their required/optional attributes
+│   ├── __init__.py                   # public API
+│   ├── __main__.py                   # python -m knowledge_graph_explorer [serve|export]
+│   ├── stitching.py                  # parsing, validation, relationship rules, filter/traverse/layout
+│   ├── health.py                     # Platform Health figures and file summaries
+│   ├── dashboard.py                  # graph → self-contained HTML
+│   ├── server.py                     # local web server: dashboard, log import, downloads
+│   ├── export.py                     # batch export: graph JSON + standalone HTML
+│   └── assets/
+│       ├── dashboard.html            # page template
+│       ├── dashboard.js              # view behaviour: pane, filters, selection
+│       ├── import_dialog.html
+│       ├── service_dependencies.json
+│       └── styles.css
+├── tools/mlops_data_platform_log_mining_dashboard.py   # export entry point
+├── schemas/event_catalog.json        # event types and their required/optional attributes
 ├── data/
-│   ├── batch/                                      # JSON arrays (or {"events": [...]}), one file per window
-│   └── streaming/                                  # NDJSON, one event per line as emitted by services
-├── tests/test_knowledge_graph.py                     # rules, scenario data, rendering, server (python -m unittest)
-└── output/                                         # generated files (git-ignored)
+│   ├── batch/                        # JSON arrays (or {"events": [...]}), one file per window
+│   └── streaming/                    # NDJSON, one event per line
+├── tests/test_knowledge_graph.py
+└── output/                           # generated files (git-ignored)
 ```
-
-
 
 ## Scenarios
 Input File naming: `<batch|stream>_ingest_<scenario>_<YYYY-MM-DD>.<json|ndjson>`
@@ -91,6 +153,9 @@ NOTE: Inputs and outputs can be local paths, `/Volumes/...` or `dbfs:/...`.
 python -m unittest discover -s tests -v
 ```
 
+The scenario tests expect all the files listed under Scenarios. With only some of them in
+`data/`, those tests fail even though the dashboard runs.
+
 ## Stitching the fields that decide how one Log event connects to another Log event
 
 `span_id` → rule `span`
@@ -138,10 +203,9 @@ One more role: `trace_id` or `run_id` becomes the group label on the dashboard c
 
 ### Features that can\\ be introduced to enhance Information Mining - Log Retrival System
 
-1. Health Grid - Reports over all health of a Component\\Service at Data Platform level
-2. Introducing comprensive set of 1000's of more Events, per Component\\Service
-3. Expanding the Rules Set further to accomodate as per new Events
-4. Training Custom Small Language Model to identify errors at Data platform Level
-5. Implementing Live Log Ingestion 'Streaming' and Generating Log reports and sending to relevent teams on the fly as the error happens.
-6. Databricks AI/BI Dashboards Hosting
+1. Introducing comprensive set of 1000's of more Events, per Component\\Service
+2. Expanding the Rules Set further to accomodate as per new Events
+3. Training Custom Small Language Model to identify errors at Data platform Level
+4. Implementing Live Log Ingestion 'Streaming' and Generating Log reports and sending to relevent teams on the fly as the error happens.
+5. Databricks AI/BI Dashboards Hosting
 

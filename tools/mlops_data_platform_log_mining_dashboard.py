@@ -1,6 +1,6 @@
 """Export graph JSON and a standalone dashboard for one log file.
 
-   All logic lives in src/failure_graph_explorer/.
+   All logic lives in src/knowledge_graph_explorer/.
 """
 
 from pathlib import Path

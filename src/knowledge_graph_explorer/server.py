@@ -32,6 +32,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import webbrowser
 
 from .dashboard import render_dashboard
+from .health import file_summary, service_health
 from .stitching import MAX_BYTES, build_graph, load_events, parse_events
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -73,6 +74,29 @@ class DashboardServer(ThreadingHTTPServer):
             while len(self.uploads) > MAX_UPLOADS:
                 self.uploads.popitem(last=False)
         return upload_id
+
+    def overview(self):
+        """Stitch every bundled file for the Log files and Platform Health views.
+
+        Read on each page load, so edits to the files show on refresh. Health
+        counts bundled files only; imports are listed but not added, so that
+        importing a copy of a bundled file cannot double its failures.
+        """
+        files, graphs, errors = [], [], []
+        for key, path in self.samples.items():
+            folder = key.rpartition("/")[0] or "logs"
+            try:
+                graph = build_graph(*load_events(path))
+            except (OSError, ValueError, RecursionError) as error:
+                errors.append((key, str(error)))
+                continue
+            graphs.append(graph)
+            files.append(file_summary(f"sample={key}", path.name, folder, graph))
+        with self.lock:
+            uploads = list(self.uploads.items())
+        for upload_id, (name, parsed) in uploads:
+            files.append(file_summary(f"upload={upload_id}", name, "imported", build_graph(*parsed)))
+        return {"files": files, "health": service_health(graphs), "errors": errors}
 
     def get_upload(self, upload_id):
         with self.lock:
@@ -141,6 +165,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 if dataset is None:
                     return self.send_text(HTTPStatus.NOT_FOUND, "That log set was not found. Imported logs are lost when the server restarts. Open / to start again.")
                 name, graph, context = dataset
+                context["overview"] = self.server.overview()
                 return self.send_body(HTTPStatus.OK, render_dashboard(graph, name, server=context), "text/html; charset=utf-8")
             if url.path == "/graph.json":
                 dataset = self.resolve_dataset(query)

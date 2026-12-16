@@ -29,12 +29,25 @@
   <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 15V3m-4 4 4-4 4 4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M20.8 8.6c0 5-8.8 11-8.8 11s-8.8-6-8.8-11a4.6 4.6 0 0 1 8.8-2 4.6 4.6 0 0 1 8.8 2Z"/><path d="M6 12h3l1.5-3 3 6 1.5-3h3"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3m-4 4v3"/></symbol>
 </svg>
 
+<div class="shell">
+<aside class="side-pane" id="side-pane" aria-label="Sections">
+  <div class="pane-head"><span class="pane-title">Sections</span><button type="button" class="icon-button" id="pane-toggle" aria-controls="side-pane" aria-expanded="true" aria-label="Collapse pane" title="Collapse pane"><svg class="icon"><use href="#i-right"/></svg></button></div>
+  <nav class="pane-nav">
+      <a class="pane-button" href="#graph" data-view="graph" title="Knowledge graph"><span class="pane-icon"><svg class="icon"><use href="#i-graph"/></svg></span><span class="pane-text"><strong>Knowledge graph</strong><small>Events and evidence</small></span></a>
+      <a class="pane-button" href="#health" data-view="health" title="Platform Health"><span class="pane-icon"><svg class="icon"><use href="#i-pulse"/></svg></span><span class="pane-text"><strong>Platform Health</strong><small>Service status</small></span></a>
+      <a class="pane-button" href="#files" data-view="files" title="Log files"><span class="pane-icon"><svg class="icon"><use href="#i-database"/></svg></span><span class="pane-text"><strong>Log files</strong><small>Batch and streaming</small></span></a>      
+  </nav>
+</aside>
+<div class="pane-backdrop" id="pane-backdrop" hidden></div>
+<div class="shell-main">
 <header class="topbar">
   <div class="topbar-inner">
-    <div class="brand"><span class="brand-icon"><svg class="icon"><use href="#i-graph"/></svg></span><span><b>Log Mining</b> (a subset of <b>Information Mining)</b></span></div>
+    <div class="brand"><button type="button" class="icon-button pane-open" id="pane-open" aria-controls="side-pane" aria-expanded="false" aria-label="Open sections"><svg class="icon"><use href="#i-menu"/></svg></button><span class="brand-icon"><svg class="icon"><use href="#i-graph"/></svg></span><span><b>Log Mining</b> (a subset of <b>Information Mining)</b> ver 2.0</span></div>
     <div class="top-actions">
       <div class="dataset-pill" title="{{DATASET}}"><svg class="icon"><use href="#i-database"/></svg><span>{{DATASET}}</span></div>
       {{TOP_ACTIONS}}
@@ -43,6 +56,9 @@
 </header>
 
 <main class="workspace">
+  <div class="view" id="view-files" hidden>{{VIEW_FILES}}</div>
+  <div class="view" id="view-health" hidden>{{VIEW_HEALTH}}</div>
+  <div class="view" id="view-graph">
   <div class="page-heading">
     <div>
       <h1>ML-Ops Data Platform Log Mining System</h1>
@@ -135,8 +151,11 @@
       </table>
     </div>
   </section>
+  </div>
   <p class="workspace-footer"><svg class="icon"><use href="#i-lock"/></svg> {{FOOTER}}</p>
 </main>
+</div>
+</div>
 {{IMPORT_DIALOG}}
 <div id="notice" class="notice" role="status" hidden></div>
 <script type="application/json" id="dashboard-data">{{DATA}}</script>

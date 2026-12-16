@@ -20,6 +20,7 @@ import json
 import math
 import re
 
+from .health import file_summary, service_health
 from .stitching import EPOCH, MAX_BYTES, MAX_EVENTS, field, _adjacency, _reachable, layout_groups
 
 # Display names for each rule: (inspector title, short edge label).
@@ -329,13 +330,97 @@ def sample_options(samples, current):
     return "".join(parts) or '<option value="">No bundled logs found</option>'
 
 
+def render_files(files, current, errors, static):
+    """The Log files view: one card per input, grouped by folder."""
+    groups = defaultdict(list)
+    for item in files:
+        groups[item["folder"]].append(item)
+    order = {"batch": 0, "streaming": 1}
+    buttons = "".join(
+        f'<button type="button" class="segment" data-folder="{esc(folder)}" aria-pressed="false">'
+        f'{esc(folder.title())} <span>{len(groups[folder])}</span></button>'
+        for folder in sorted(groups, key=lambda name: (order.get(name, 2), name)))
+    parts = [
+        '<div class="page-heading"><div><h1>Log files</h1>'
+        '<p>Every batch and streaming input. Open any of them as a <b>Knowledge graph</b>.</p></div></div>',
+        f'<div class="segments" role="group" aria-label="Show files"><button type="button" class="segment" '
+        f'data-folder="" aria-pressed="true">All <span>{len(files)}</span></button>{buttons}</div>',
+    ]
+    parts += [f'<p class="form-error" role="alert">Skipped {esc(name)}: {esc(message)}</p>' for name, message in errors]
+    for folder in sorted(groups, key=lambda name: (order.get(name, 2), name)):
+        cards = []
+        for item in groups[folder]:
+            when = f'{utc(item["first_ms"]):%Y-%m-%d %H:%M} UTC' if item["first_ms"] is not None else "—"
+            active = item["key"] == current
+            href = "#graph" if static or active else f'/?{item["key"]}#graph'
+            failed = "failure" if item["failures"] else "success"
+            cards.append(
+                f'<article class="surface file-card{" is-current" if active else ""}">'
+                f'<div class="file-head"><span class="metric-icon violet">{icon("file")}</span>'
+                f'<div><h3>{esc(item["name"])}</h3><p>{when}</p></div></div>'
+                f'<div class="file-stats"><span>{plural(item["events"], "event")}</span>'
+                f'<span>{plural(item["services"], "service")}</span>'
+                f'<span class="level {failed}">{plural(item["failures"], "failure")}</span></div>'
+                f'<a class="button {"primary" if active else "secondary"}" href="{esc(href)}">'
+                f'{icon("graph")}Open Knowledge graph</a></article>')
+        parts.append(f'<section class="file-group" data-folder="{esc(folder)}"><h2>{esc(folder.title())}</h2>'
+                     f'<div class="file-grid">{"".join(cards)}</div></section>')
+    if not files:
+        parts.append('<p class="surface empty">No log files found.</p>')
+    return "".join(parts)
+
+
+def render_health(rows, scope):
+    """The Platform Health view: summary tiles and the service grid."""
+    tiles = "".join(
+        f'<div class="metric"><span class="metric-icon {tone}">{icon(name)}</span><div>'
+        f'<div class="metric-label">{label}</div><strong>{value}</strong></div></div>'
+        for label, value, tone, name in (
+            ("Services", len(rows), "blue", "services"),
+            ("Failing", sum(row["status"] == "Failing" for row in rows), "rose", "alert"),
+            ("Degraded", sum(row["status"] == "Degraded" for row in rows), "amber", "events"),
+            ("Healthy", sum(row["status"] == "Healthy" for row in rows), "teal", "services")))
+    tones = {"Failing": "failure", "Degraded": "warning", "Healthy": "success"}
+    body = []
+    for row in rows:
+        common = row["common_failure"]
+        common = f'{esc(title_of(common[0]).lower())} ({common[1]})' if common else "—"
+        last = row["last_failure_ms"]
+        last = f"{utc(last):%Y-%m-%d %H:%M:%S}" if last is not None else "—"
+        tone = tones[row["status"]]
+        body.append(
+            f'<tr><th scope="row">{esc(row["service"])}</th>'
+            f'<td><span class="level {tone}"><i class="status-dot {tone}"></i>{row["status"]}</span></td>'
+            f'<td class="number">{row["failures"]}</td>'
+            f'<td class="number" title="{row["failures"]} of {plural(row["events"], "event")}">{row["failure_rate"]:.1%}</td>'
+            f'<td class="number">{len(row["impacted"])}</td>'
+            f'<td>{esc(", ".join(row["impacted"])) or "—"}</td>'
+            f'<td>{common}</td><td class="mono">{last}</td>'
+            f'<td>{esc(", ".join(row["depends_on"])) or "—"}</td></tr>')
+    if not body:
+        body.append('<tr><td colspan="9">No events loaded.</td></tr>')
+    headings = ("Service", "Status", "Failures", "Failure rate", "Blast radius", "Impacted services",
+                "Most common failure", "Last failure (UTC)", "Depends on")
+    head = "".join(f'<th scope="col">{text}</th>' for text in headings)
+    return (
+        f'<div class="page-heading"><div><h1>Platform Health</h1><p>{esc(scope)}</p></div></div>'
+        f'<div class="metrics">{tiles}</div>'
+        f'<section class="surface health-panel"><div class="table-scroll" tabindex="0" aria-label="Service health">'
+        f'<table class="health-table"><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div></section>'
+        '<p class="health-note"><b>Status:</b> Failing above a 50% failure rate, Degraded with any failure, '
+        'otherwise Healthy. <b>Blast radius:</b> other services that failed because of this one, following '
+        'logged causes only. <b>Depends on:</b> the declared service map.</p>')
+
+
 def render_dashboard(graph, dataset_name, *, server=None, css=None):
     """Render the whole dashboard as one self-contained HTML string.
 
     server: None for a standalone file. When served by server.py, a dict:
         {"samples": [keys like "batch/x.json"], "current": key or None,
          "query": query string identifying this dataset, e.g. "sample=..."}
-    which adds the Import logs dialog, sample picker and JSON download.
+        plus optional "overview": {"files", "health", "errors"} covering every
+        input (without it, both views describe just this graph). This mode
+    also adds the Import logs dialog, sample picker and JSON download.
     """
     by_key = {node["key"]: node for node in graph["nodes"]}
     width, layouts = compute_layout(graph)
@@ -365,6 +450,17 @@ def render_dashboard(graph, dataset_name, *, server=None, css=None):
         top_actions = dialog = ""
         footer = f"Generated {generated} from {esc(dataset_name)}. Self-contained; no network access needed."
 
+    overview = (server or {}).get("overview")
+    if overview:
+        current = server.get("query")
+        inputs = sum(not item["key"].startswith("upload=") for item in overview["files"])
+        scope = f"Cumulative across {plural(inputs, 'input file')} in the data folder."
+    else:
+        current = "static"
+        files = [file_summary(current, dataset_name, "logs", graph)] if graph["nodes"] else []
+        overview = {"files": files, "health": service_health([graph]), "errors": []}
+        scope = f"Computed from {dataset_name}."
+
     if graph["nodes"]:
         empty = ('<div id="graph-empty" class="empty graph-empty" hidden><span class="empty-icon">' + icon("filter") +
                  '</span><strong>No matching events</strong><p>Adjust the filters to see more events and relationships.</p>'
@@ -379,6 +475,8 @@ def render_dashboard(graph, dataset_name, *, server=None, css=None):
     replacements = {
         "CSS": css if css is not None else asset("styles.css"),
         "DATASET": esc(dataset_name),
+        "VIEW_FILES": render_files(overview["files"], current, overview["errors"], server is None),
+        "VIEW_HEALTH": render_health(overview["health"], scope),
         "TOP_ACTIONS": top_actions,
         "RANGE": esc(date_range(graph)),
         "EVENTS": str(len(graph["nodes"])),

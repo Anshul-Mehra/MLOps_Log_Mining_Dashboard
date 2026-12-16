@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from knowledge_graph_explorer import (build_graph, filter_graph, layout_groups, load_events,  # noqa: E402
                                     parse_events, render_dashboard, traverse)
+from knowledge_graph_explorer.health import service_health  # noqa: E402
 from knowledge_graph_explorer.server import DashboardServer  # noqa: E402
 from knowledge_graph_explorer.stitching import field  # noqa: E402
 
@@ -132,6 +133,35 @@ class StitchingRules(unittest.TestCase):
                               ('{"x": NaN}', "Line 1")):
             with self.subTest(text=text), self.assertRaisesRegex(ValueError, message):
                 parse_events(text)
+
+
+class PlatformHealth(unittest.TestCase):
+    @staticmethod
+    def graph(*rows):
+        events = [{"event_id": name, "timestamp": f"2026-11-20T10:00:0{index}Z", "service": service, "host": "h",
+                   "event_type": kind, "attributes": {"caused_by_event_id": cause} if cause else {}}
+                  for index, (name, service, kind, cause) in enumerate(rows)]
+        return build_graph(*parse_events(json.dumps(events)))
+
+    def test_counts_add_up_and_blast_radius_follows_causes(self):
+        first = self.graph(("a", "feature-store", "feature_lookup_timeout", None),
+                           ("b", "trainer", "training_started", None),
+                           ("c", "trainer", "training_failed", "a"))
+        second = self.graph(("a", "serving", "canary_started", None))
+        rows = {row["service"]: row for row in service_health([first, second])}
+        self.assertEqual(list(rows), ["feature-store", "trainer", "serving"])
+        self.assertEqual(rows["feature-store"]["status"], "Failing")
+        self.assertEqual(rows["feature-store"]["impacted"], ["trainer"])
+        self.assertEqual(rows["trainer"]["status"], "Degraded")
+        self.assertEqual(rows["trainer"]["failure_rate"], 0.5)
+        self.assertEqual(rows["trainer"]["impacted"], [])
+        self.assertEqual(rows["serving"]["status"], "Healthy")
+
+    def test_time_order_alone_is_not_blast_radius(self):
+        events = [{"timestamp": f"2026-11-20T10:00:0{i}Z", "service": service, "host": "h",
+                   "event_type": "step_failed", "trace_id": "t"} for i, service in enumerate(("a", "b"))]
+        rows = service_health([build_graph(*parse_events(json.dumps(events)))])
+        self.assertEqual([row["impacted"] for row in rows], [[], []])
 
 
 class Rendering(unittest.TestCase):
