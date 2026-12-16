@@ -1,9 +1,10 @@
 # MLOps Data Platform Log mining System
 
-![alt text](image.png)
-Stitches structured MLOps logs into an evidence-linked failure graph,
-so you can trace a failure back to its cause across services, runs and hosts.
-Every link shows the field or rule that produced it.
+![alt text](log_mining_snapshot.png)
+
+This is Log Mining Dashboard that creates evidence-linked Knowledge graph,
+so L1 L2 Support Engineers, higher Management can trace a failure back to 
+its cause across services, runs and hosts. 
 
 All logic is in Python, with no third-party dependencies (Python 3.9+). The same code serves
 the interactive dashboard on your machine.
