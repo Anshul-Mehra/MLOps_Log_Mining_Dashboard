@@ -20,8 +20,9 @@ import json
 import math
 import re
 
-from .health import file_summary, service_health
-from .stitching import EPOCH, MAX_BYTES, MAX_EVENTS, field, _adjacency, _reachable, layout_groups
+from health import file_summary, service_health
+from log_mining.rule_based.correlation_rules import (
+    EPOCH, MAX_BYTES, MAX_EVENTS, _adjacency, _reachable, field, layout_groups)
 
 # Display names for each rule: (inspector title, short edge label).
 RELATIONS = {
@@ -38,7 +39,7 @@ SEQUENCE_RULES = {"span", "trace", "run"}
 
 def asset(name):
     """Read a file shipped in the package's assets/ folder."""
-    return resources.files(__package__).joinpath("assets", name).read_text(encoding="utf-8")
+    return resources.files("assets").joinpath(name).read_text(encoding="utf-8")
 
 
 # Node card geometry, in pixels at 100% zoom.
@@ -454,7 +455,7 @@ def render_dashboard(graph, dataset_name, *, server=None, css=None):
     if overview:
         current = server.get("query")
         inputs = sum(not item["key"].startswith("upload=") for item in overview["files"])
-        scope = f"Cumulative across {plural(inputs, 'input file')} in the data folder."
+        scope = f"Cumulative across {plural(inputs, 'input file')} in the dataset folder."
     else:
         current = "static"
         files = [file_summary(current, dataset_name, "logs", graph)] if graph["nodes"] else []

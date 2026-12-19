@@ -5,10 +5,10 @@ browser only displays the HTML this server renders.
 
 Routes
   GET  /                      dashboard for the default bundled scenario
-  GET  /?sample=batch/x.json  dashboard for a bundled log file under data/
+  GET  /?sample=batch/x.json  dashboard for a bundled log file under dataset/
   GET  /?upload=<id>          dashboard for logs imported in this session
   GET  /graph.json?...        the stitched graph for the same dataset, as JSON
-  GET  /data/<folder>/<file>  download a bundled log file
+  GET  /dataset/<folder>/<file>  download a bundled log file
   GET  /healthz               liveness check
   POST /api/upload            body = JSON or NDJSON log text; header
                               X-Filename = display name. Returns
@@ -31,12 +31,12 @@ import threading
 from urllib.parse import parse_qs, unquote, urlsplit
 import webbrowser
 
-from .dashboard import render_dashboard
-from .health import file_summary, service_health
-from .stitching import MAX_BYTES, build_graph, load_events, parse_events
+from dashboard import render_dashboard
+from health import file_summary, service_health
+from log_mining.rule_based.correlation_rules import MAX_BYTES, build_graph, load_events, parse_events
 
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_DATA_DIR = PROJECT_ROOT / "data"
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_DATASET_DIR = PROJECT_ROOT / "dataset"
 DEFAULT_SAMPLE = "batch/batch_ingest_training_and_deploy_2026-11-17.json"
 LOG_SUFFIXES = {".json", ".ndjson", ".jsonl"}
 MAX_UPLOADS = 20
@@ -48,17 +48,17 @@ class DashboardServer(ThreadingHTTPServer):
 
     daemon_threads = True
 
-    def __init__(self, address, data_dir, quiet=False):
+    def __init__(self, address, dataset_dir, quiet=False):
         super().__init__(address, DashboardHandler)
         self.quiet = quiet
-        self.data_dir = Path(data_dir).resolve()
+        self.dataset_dir = Path(dataset_dir).resolve()
         # Only files found here can be opened by name, which also rules out
         # path traversal: a ?sample= value is looked up, never joined to a path.
         self.samples = {
-            path.relative_to(self.data_dir).as_posix(): path
-            for path in sorted(self.data_dir.rglob("*"))
+            path.relative_to(self.dataset_dir).as_posix(): path
+            for path in sorted(self.dataset_dir.rglob("*"))
             if path.is_file() and path.suffix.lower() in LOG_SUFFIXES
-        } if self.data_dir.is_dir() else {}
+        } if self.dataset_dir.is_dir() else {}
         self.uploads = OrderedDict()  # id -> (display name, parsed events)
         self.lock = threading.Lock()
 
@@ -175,8 +175,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 filename = Path(name).stem + ".graph.json"
                 return self.send_body(HTTPStatus.OK, json.dumps(graph, indent=2), "application/json; charset=utf-8",
                                       {"Content-Disposition": f'attachment; filename="{filename}"'})
-            if url.path.startswith("/data/"):
-                key = unquote(url.path[len("/data/"):])
+            if url.path.startswith("/dataset/"):
+                key = unquote(url.path[len("/dataset/"):])
                 path = self.server.samples.get(key)
                 if path is None:
                     return self.send_text(HTTPStatus.NOT_FOUND, "Not found.")
@@ -218,12 +218,12 @@ class DashboardHandler(BaseHTTPRequestHandler):
             print(f"  {self.command} {self.path.split('?')[0]} -> {args[1] if len(args) > 1 else ''}")
 
 
-def serve(host="127.0.0.1", port=8000, data_dir=DEFAULT_DATA_DIR, open_browser=False):
+def serve(host="127.0.0.1", port=8000, dataset_dir=DEFAULT_DATASET_DIR, open_browser=False):
     """Start the dashboard server and block until Ctrl+C."""
-    httpd = DashboardServer((host, port), data_dir)
+    httpd = DashboardServer((host, port), dataset_dir)
     url = f"http://{host}:{httpd.server_address[1]}/"
     print(f"Knowledge Graph Explorer running at {url}")
-    print(f"Bundled log files: {len(httpd.samples)} from {httpd.data_dir}")
+    print(f"Bundled log files: {len(httpd.samples)} from {httpd.dataset_dir}")
     print("Press Ctrl+C to stop.")
     if open_browser:
         threading.Timer(0.5, webbrowser.open, args=(url,)).start()
@@ -236,13 +236,13 @@ def serve(host="127.0.0.1", port=8000, data_dir=DEFAULT_DATA_DIR, open_browser=F
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="failure-graph-serve", description="Serve the Knowledge Graph Explorer dashboard locally.")
+    parser = argparse.ArgumentParser(prog="mlops-knowledge-graph", description="Serve the Knowledge Graph Explorer dashboard locally.")
     parser.add_argument("--host", default="127.0.0.1", help="Interface to bind (default 127.0.0.1, this machine only)")
     parser.add_argument("--port", type=int, default=8000, help="Port (default 8000)")
-    parser.add_argument("--data-dir", default=str(DEFAULT_DATA_DIR), help="Folder of bundled .json/.ndjson logs to offer")
+    parser.add_argument("--dataset-dir", "--data-dir", dest="dataset_dir", default=str(DEFAULT_DATASET_DIR), help="Folder of bundled .json/.ndjson logs to offer")
     parser.add_argument("--open", action="store_true", help="Open the dashboard in your browser")
     args = parser.parse_args(argv)
     try:
-        serve(args.host, args.port, args.data_dir, args.open)
+        serve(args.host, args.port, args.dataset_dir, args.open)
     except OSError as error:
         parser.exit(1, f"Error: could not start the server on {args.host}:{args.port}: {error}\n")

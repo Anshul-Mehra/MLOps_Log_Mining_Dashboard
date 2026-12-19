@@ -3,12 +3,13 @@
 This is the entry point for scheduled runs, including Databricks jobs:
 
     python tools/mlops_data_platform_log_mining_dashboard.py <logs> -o graph.json --html dashboard.html
-    python -m knowledge_graph_explorer export <logs> ...
+    python src export <logs> ...
     failure-graph-export <logs> ...            (after pip install)
 
 or, from a notebook:
 
-    from knowledge_graph_explorer import run
+    import sys; sys.path.insert(0, "/path/to/project/src")   # not needed after pip install
+    from export import run
     displayHTML(run("/Volumes/ops/logs/raw/x.json", output_json=None, output_html=None)["html"])
 """
 
@@ -17,15 +18,15 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from .dashboard import render_dashboard
-from .stitching import build_graph, filter_graph, load_events
+from dashboard import render_dashboard
+from log_mining.rule_based.correlation_rules import build_graph, filter_graph, load_events
 
-# Repo root when running from a checkout (src/knowledge_graph_explorer/export.py).
-PROJECT_ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_LOGS = PROJECT_ROOT / "data" / "batch" / "batch_ingest_training_and_deploy_2026-11-17.json"
+# Repo root when running from a checkout (src/export.py).
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+DEFAULT_LOGS = PROJECT_ROOT / "dataset" / "batch" / "batch_ingest_training_and_deploy_2026-11-17.json"
 if not DEFAULT_LOGS.is_file():
     # Fall back to any bundled log, so a run with no arguments still works.
-    DEFAULT_LOGS = next(iter(sorted(PROJECT_ROOT.glob("data/*/*.*json"))), DEFAULT_LOGS)
+    DEFAULT_LOGS = next(iter(sorted(PROJECT_ROOT.glob("dataset/*/*.*json"))), DEFAULT_LOGS)
 DEFAULT_OUTPUT = PROJECT_ROOT / "output" / "failure_graph.json"
 DEFAULT_HTML = PROJECT_ROOT / "output" / "failure_dashboard.html"
 

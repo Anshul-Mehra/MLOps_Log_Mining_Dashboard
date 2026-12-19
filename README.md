@@ -23,12 +23,16 @@ python run_dashboard.py --port 8080     # use another port
 Use `python3` (macOS, Linux) or `py` (Windows) if `python` is not found. The dashboard is at
 http://127.0.0.1:8000/. Press Ctrl+C to stop it.
 
+The code lives directly under `src/`, so the package-style `python -m ...` form is not used.
+Run the source folder instead: `python src` (same as `python src serve`) starts the server and
+`python src export <logs>` runs the batch export.
+
 ## Sections
 A sliding pane on the left switches between three views.
 
-* **Log files** lists every file under `data/` (plus logs imported in this session), each with an Open Knowledge graph button.
+* **Log files** lists every file under `dataset/` (plus logs imported in this session), each with an Open Knowledge graph button.
 * **Knowledge graph** is the event graph, evidence inspector and timeline.
-* **Platform Health** is one row per service, added up across every file under `data/`. Imported logs are not counted.
+* **Platform Health** is one row per service, added up across every file under `dataset/`. Imported logs are not counted.
 
 ### How Platform Health is calculated
 
@@ -39,17 +43,17 @@ A sliding pane on the left switches between three views.
 |Blast radius / Impacted services|Other services with failures caused by this one, following logged causes only|
 |Most common failure|Most frequent failing event type, with its count|
 |Last failure (UTC)|Time of the latest failure|
-|Depends on|Declared in `assets/service_dependencies.json`, edit it to match your platform|
+|Depends on|Declared in `src/assets/service_dependencies.json`, edit it to match your platform|
 
 ## Export without a server
 
 Writes the graph JSON and a standalone HTML dashboard to `output/`.
 
 ```bash
-python tools/mlops_data_platform_log_mining_dashboard.py data/batch/batch_ingest_disk_pressure_2026-11-22.json
+python tools/mlops_data_platform_log_mining_dashboard.py dataset/batch/batch_ingest_disk_pressure_2026-11-22.json
 ```
 
-Without a file name it uses the training and deploy scenario, or the first log in `data/` if that
+Without a file name it uses the training and deploy scenario, or the first log in `dataset/` if that
 file is absent. In a standalone file, Platform Health covers only the exported log.
 Add `-o` and `--html` to choose output paths, and `--help` to see the filters.
 
@@ -57,36 +61,46 @@ Add `-o` and `--html` to choose output paths, and `--help` to see the filters.
 
 ```bash
 pip install -e .
-failure-graph-serve --open
+mlops-knowledge-graph --open
 ```
 
-With a regular `pip install .`, `data/` is not part of the package, so pass
-`--data-dir /path/to/data` to the server and a log path to `failure-graph-export`.
+This installs two commands: `mlops-knowledge-graph` (the dashboard server, formerly
+`failure-graph-serve`) and `failure-graph-export` (the batch export).
+
+With a regular `pip install .`, `dataset/` is not part of the package, so pass
+`--dataset-dir /path/to/dataset` to the server (`--data-dir` still works as an alias) and a log
+path to `failure-graph-export`.
 
 ## Troubleshooting
 
 |What you see|Fix|
 |-|-|
-|`ModuleNotFoundError: No module named 'knowledge_graph_explorer.…'`|Files are missing from `src/knowledge_graph_explorer/`. Compare it with the project layout below. When copying an update over the project, merge folders; do not replace them.|
+|`ModuleNotFoundError: No module named 'log_mining…'` (or `dashboard`, `health`, `server`, `export`)|Files are missing from `src/`. Compare it with the project layout below. When copying an update over the project, merge folders; do not replace them.|
+|`No module named …` when running `python -m …`|There is no package folder any more. Use `python src`, `python run_dashboard.py` or the installed `mlops-knowledge-graph` command.|
 |`can't open file 'run_dashboard.py'`|Change to the project root first.|
 |`could not start the server`|The port is in use. Run with `--port 8080`.|
-|Page shows `{{...}}` placeholders|You opened `assets/dashboard.html` directly. It is a template; start the server instead.|
-|Log files view is empty|Put `.json`, `.ndjson` or `.jsonl` logs under `data/batch/` or `data/streaming/`.|
+|Page shows `{{...}}` placeholders|You opened `src/assets/dashboard.html` directly. It is a template; start the server instead.|
+|Log files view is empty|Put `.json`, `.ndjson` or `.jsonl` logs under `dataset/batch/` or `dataset/streaming/`.|
 
 ## Project layout
 ```
 failure-graph-explorer/
 ├── run_dashboard.py                  # start the dashboard
-├── pyproject.toml
-├── src/knowledge_graph_explorer/
+├── pyproject.toml                    # package metadata; installs mlops-knowledge-graph and failure-graph-export
+├── src/                              # all code lives directly here (no package folder)
 │   ├── __init__.py                   # public API
-│   ├── __main__.py                   # python -m knowledge_graph_explorer [serve|export]
-│   ├── stitching.py                  # parsing, validation, relationship rules, filter/traverse/layout
+│   ├── __main__.py                   # python src [serve|export]
 │   ├── health.py                     # Platform Health figures and file summaries
 │   ├── dashboard.py                  # graph → self-contained HTML
 │   ├── server.py                     # local web server: dashboard, log import, downloads
 │   ├── export.py                     # batch export: graph JSON + standalone HTML
+│   ├── log_mining/
+│   │   ├── __init__.py
+│   │   └── rule_based/
+│   │       ├── __init__.py
+│   │       └── correlation_rules.py  # parsing, validation, relationship rules, filter/traverse/layout
 │   └── assets/
+│       ├── __init__.py               # makes the folder readable through importlib.resources
 │       ├── dashboard.html            # page template
 │       ├── dashboard.js              # view behaviour: pane, filters, selection
 │       ├── import_dialog.html
@@ -94,12 +108,17 @@ failure-graph-explorer/
 │       └── styles.css
 ├── tools/mlops_data_platform_log_mining_dashboard.py   # export entry point
 ├── schemas/event_catalog.json        # event types and their required/optional attributes
-├── data/
+├── dataset/
 │   ├── batch/                        # JSON arrays (or {"events": [...]}), one file per window
 │   └── streaming/                    # NDJSON, one event per line
 ├── tests/test_knowledge_graph.py
 └── output/                           # generated files (git-ignored)
 ```
+
+The relationship rules (formerly `stitching.py`) are in
+`src/log_mining/rule_based/correlation_rules.py`. The other modules import them with
+`from log_mining.rule_based.correlation_rules import ...`, so `src/` must be on `sys.path`.
+`run_dashboard.py`, `python src` and `tools/` do this for you; so does `pip install`.
 
 ## Scenarios
 Input File naming: `<batch|stream>_ingest_<scenario>_<YYYY-MM-DD>.<json|ndjson>`
@@ -135,6 +154,8 @@ link (`evt-edge-016` in the edge-case file; `canary_passed` in the nightly file)
 
 ## Relationship rules of Knowledge Graph
 
+Implemented in `src/log_mining/rule_based/correlation_rules.py`.
+
 |Rule|Line|Created when|
 |-|-|-|
 |Cause|solid|`attributes.caused_by_event_id` (or legacy top-level) matches exactly one other `event_id`|
@@ -156,7 +177,7 @@ python -m unittest discover -s tests -v
 ```
 
 The scenario tests expect all the files listed under Scenarios. With only some of them in
-`data/`, those tests fail even though the dashboard runs.
+`dataset/`, those tests fail even though the dashboard runs.
 
 ## Stitching the fields that decide how one Log event connects to another Log event
 

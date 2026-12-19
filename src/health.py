@@ -20,14 +20,14 @@ from collections import defaultdict
 from importlib import resources
 import json
 
-from .stitching import _reachable
+from log_mining.rule_based.correlation_rules import _reachable
 
 FAILING_RATE = 0.5
 SEVERITY = {"Failing": 0, "Degraded": 1, "Healthy": 2}
 
 
 def load_dependencies():
-    path = resources.files(__package__).joinpath("assets", "service_dependencies.json")
+    path = resources.files("assets").joinpath("service_dependencies.json")
     return json.loads(path.read_text(encoding="utf-8"))
 
 

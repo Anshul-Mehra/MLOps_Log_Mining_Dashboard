@@ -7,12 +7,15 @@ Public API:
     build_graph(events, raw_events)            apply the relationship rules
     filter_graph / traverse / layout_groups    work with a built graph
     render_dashboard(graph, name)              graph -> self-contained HTML
+
+The modules in src/ are top-level modules: put src/ on sys.path (run_dashboard.py and tools/ do
+this), or pip install the project, before importing them.
 """
 
-from .dashboard import render_dashboard
-from .export import run
-from .stitching import (MAX_BYTES, MAX_EVENTS, build_graph, filter_graph, layout_groups,
-                        load_events, parse_events, traverse)
+from dashboard import render_dashboard
+from export import run
+from log_mining.rule_based.correlation_rules import (MAX_BYTES, MAX_EVENTS, build_graph, filter_graph,
+                                                layout_groups, load_events, parse_events, traverse)
 
 __all__ = ["MAX_BYTES", "MAX_EVENTS", "build_graph", "filter_graph", "layout_groups", "load_events",
            "parse_events", "render_dashboard", "run", "traverse"]

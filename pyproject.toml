@@ -1,21 +1,23 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "failure-graph-explorer"
+name = "mlops-knowledge-graph"
 version = "1.0.0"
-description = "Stitch structured MLOps logs into an evidence-linked failure graph and explore it in a dashboard."
+description = "Log Mining: stitch structured MLOps logs into an evidence-linked Knowledge graph and explore it in a local dashboard."
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = []
 
 [project.scripts]
-failure-graph-serve = "knowledge_graph_explorer.server:main"
-failure-graph-export = "knowledge_graph_explorer.export:main"
+mlops-knowledge-graph = "server:main"
+failure-graph-export = "export:main"
 
-[tool.setuptools.packages.find]
-where = ["src"]
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["dashboard", "export", "health", "server"]
+packages = ["assets", "log_mining", "log_mining.rule_based"]
 
 [tool.setuptools.package-data]
-knowledge_graph_explorer = ["assets/*"]
+assets = ["*.html", "*.js", "*.css", "*.json"]

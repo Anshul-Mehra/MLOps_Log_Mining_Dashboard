@@ -1,4 +1,4 @@
-"""Tests for stitching rules, scenario data, rendering and the local server.
+"""Tests for correlation rules, scenario data, rendering and the local server.
 
 Run from the project root (standard library only):
 
@@ -16,13 +16,13 @@ from urllib.request import Request, urlopen
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from knowledge_graph_explorer import (build_graph, filter_graph, layout_groups, load_events,  # noqa: E402
-                                    parse_events, render_dashboard, traverse)
-from knowledge_graph_explorer.health import service_health  # noqa: E402
-from knowledge_graph_explorer.server import DashboardServer  # noqa: E402
-from knowledge_graph_explorer.stitching import field  # noqa: E402
+from dashboard import render_dashboard  # noqa: E402
+from health import service_health  # noqa: E402
+from log_mining.rule_based.correlation_rules import (  # noqa: E402
+    build_graph, field, filter_graph, layout_groups, load_events, parse_events, traverse)
+from server import DashboardServer  # noqa: E402
 
-DATA = ROOT / "data"
+DATA = ROOT / "dataset"
 LOG_FILES = sorted(p for p in DATA.rglob("*") if p.suffix in {".json", ".ndjson"})
 CATALOG = json.loads((ROOT / "schemas" / "event_catalog.json").read_text())["events"]
 
@@ -68,7 +68,7 @@ class ScenarioData(unittest.TestCase):
         self.assertEqual(rules, {"cause", "parent", "parentSpan", "span", "trace", "run"})
 
 
-class StitchingRules(unittest.TestCase):
+class CorrelationRules(unittest.TestCase):
     def test_cross_run_cause_fans_out(self):
         edges = edges_by_id(graph_of("batch_ingest_registry_outage_2026-11-20.json"))
         self.assertEqual(edges[("evt-reg-004", "evt-reg-005")], "cause")   # training artifact upload

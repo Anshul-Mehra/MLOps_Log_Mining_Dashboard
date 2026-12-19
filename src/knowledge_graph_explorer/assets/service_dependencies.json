@@ -1,9 +1,0 @@
-{
-  "orchestrator": ["trainer", "artifact-store", "model-registry", "serving"],
-  "trainer": ["feature-store", "data-validator", "artifact-store", "cluster"],
-  "feature-store": [],
-  "data-validator": ["feature-store"],
-  "model-registry": ["artifact-store"],
-  "serving": ["model-registry", "artifact-store", "feature-store", "cluster"],
-  "monitoring": []
-}

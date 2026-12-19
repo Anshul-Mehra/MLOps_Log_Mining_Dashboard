@@ -296,7 +296,7 @@
     const syncDownload = () => {
       const key = $("sample-select").value;
       $("download-sample").hidden = !key;
-      if (key) $("download-sample").href = "/data/" + key.split("/").map(encodeURIComponent).join("/");
+      if (key) $("download-sample").href = "/dataset/" + key.split("/").map(encodeURIComponent).join("/");
     };
     const open = () => {
       $("log-file").value = "";

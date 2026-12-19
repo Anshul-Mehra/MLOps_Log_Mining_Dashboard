@@ -1,4 +1,4 @@
-"""python -m knowledge_graph_explorer [serve|export] ...
+"""python src [serve|export] ...
 
     serve   (default) run the dashboard at http://127.0.0.1:8000/
     export  write graph JSON and a standalone dashboard for a log file
@@ -6,7 +6,8 @@
 
 import sys
 
-from . import export, server
+import export
+import server
 
 
 def main():
