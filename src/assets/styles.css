@@ -494,3 +494,8 @@ textarea { resize: vertical; font-family: var(--mono); line-height: 1.5; }
   .shell-main .top-actions { margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .pane-ready .side-pane, #pane-toggle .icon { transition: none; } }
+
+/* Signature in the top bar, just before the file name */
+.signature { color: #d32f2f; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.signature mark { color: #d32f2f; background: #fff1a8; padding: 2px 6px; border-radius: 4px; }
+@media (max-width: 530px) { .signature { font-size: 11px; } }

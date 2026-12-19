@@ -30,9 +30,9 @@ Run the source folder instead: `python src` (same as `python src serve`) starts 
 ## Sections
 A sliding pane on the left switches between three views.
 
-* **Log files** lists every file under `dataset/` (plus logs imported in this session), each with an Open Knowledge graph button.
 * **Knowledge graph** is the event graph, evidence inspector and timeline.
 * **Platform Health** is one row per service, added up across every file under `dataset/`. Imported logs are not counted.
+* **AWS S3 Log files** lists every file under `dataset/` (plus logs imported in this session), each with an Open Knowledge graph button.
 
 ### How Platform Health is calculated
 
