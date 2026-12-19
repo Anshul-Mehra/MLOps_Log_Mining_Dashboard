@@ -1,0 +1,184 @@
+[
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-001",
+    "timestamp": "2026-11-17T14:08:00.000Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "job_queued",
+    "level": "INFO",
+    "trace_id": "trace-train-4821",
+    "run_id": "train-4821",
+    "span_id": "training-run",
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "demand_forecast",
+      "queue": "training"
+    },
+    "message": "Queued training run train-4821 for the demand_forecast model."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-002",
+    "timestamp": "2026-11-17T14:08:04.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-02",
+    "environment": "prod",
+    "event_type": "features_requested",
+    "level": "INFO",
+    "trace_id": "trace-train-4821",
+    "run_id": "train-4821",
+    "span_id": "features-request",
+    "parent_span_id": "training-run",
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "feature_view": "demand_daily",
+      "rows_requested": 1200000,
+      "parent_event_id": "evt-001"
+    },
+    "message": "Requested 1200000 rows from feature view demand_daily."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-003",
+    "timestamp": "2026-11-17T14:08:10.412Z",
+    "service": "feature-store",
+    "host": "feature-store-01",
+    "environment": "prod",
+    "event_type": "feature_lookup_timeout",
+    "level": "ERROR",
+    "trace_id": "trace-train-4821",
+    "run_id": "train-4821",
+    "span_id": "feature-lookup",
+    "parent_span_id": "features-request",
+    "duration_ms": 5003,
+    "error": {
+      "code": "FEATURE_LOOKUP_TIMEOUT",
+      "type": "timeout",
+      "retryable": true
+    },
+    "attributes": {
+      "feature_view": "demand_daily",
+      "deadline_ms": 5000,
+      "rows_requested": 1200000,
+      "attempt": 1
+    },
+    "message": "Feature lookup for demand_daily exceeded 5000 ms deadline (attempt 1)."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-004",
+    "timestamp": "2026-11-17T14:08:11.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-02",
+    "environment": "prod",
+    "event_type": "training_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-4821",
+    "run_id": "train-4821",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "TRAINING_FEATURE_FETCH_FAILED",
+      "type": "dependency_failure",
+      "retryable": true
+    },
+    "attributes": {
+      "model_name": "demand_forecast",
+      "attempt": 1,
+      "caused_by_event_id": "evt-003"
+    },
+    "message": "Training run train-4821 stopped after the demand_daily feature lookup timed out (attempt 1)."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-005",
+    "timestamp": "2026-11-17T14:12:00.000Z",
+    "service": "model-registry",
+    "host": "registry-01",
+    "environment": "prod",
+    "event_type": "model_registered",
+    "level": "INFO",
+    "trace_id": null,
+    "run_id": "deploy-4790",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "demand_forecast",
+      "model_version": "4790"
+    },
+    "message": "Registered approved demand_forecast model version 4790."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-006",
+    "timestamp": "2026-11-17T14:12:05.000Z",
+    "service": "serving",
+    "host": "serving-01",
+    "environment": "prod",
+    "event_type": "canary_started",
+    "level": "INFO",
+    "trace_id": null,
+    "run_id": "deploy-4790",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_version": "4790",
+      "traffic_percent": 5,
+      "parent_event_id": "evt-005"
+    },
+    "message": "Started routing 5% of traffic to model version 4790."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-007",
+    "timestamp": "2026-11-17T14:12:16.000Z",
+    "service": "serving",
+    "host": "serving-02",
+    "environment": "prod",
+    "event_type": "canary_passed",
+    "level": "INFO",
+    "trace_id": null,
+    "run_id": "deploy-4790",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_version": "4790",
+      "latency_check": "passed",
+      "error_rate_check": "passed"
+    },
+    "message": "Model version 4790 passed canary latency and error-rate checks."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-008",
+    "timestamp": "2026-11-17T14:12:20.000Z",
+    "service": "serving",
+    "host": "serving-01",
+    "environment": "prod",
+    "event_type": "rollout_completed",
+    "level": "INFO",
+    "trace_id": null,
+    "run_id": "deploy-4790",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_version": "4790",
+      "traffic_percent": 100
+    },
+    "message": "Completed rollout of model version 4790 to 100% of traffic."
+  }
+]

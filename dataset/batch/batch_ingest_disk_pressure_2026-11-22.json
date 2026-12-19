@@ -1,0 +1,352 @@
+[
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-001",
+    "timestamp": "2026-11-22T03:00:00.000Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "job_queued",
+    "level": "INFO",
+    "trace_id": "trace-train-5101",
+    "run_id": "train-5101",
+    "span_id": "training-run",
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "fraud_scorer",
+      "queue": "training"
+    },
+    "message": "Queued training run train-5101 for fraud_scorer."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-002",
+    "timestamp": "2026-11-22T03:00:02.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "training_started",
+    "level": "INFO",
+    "trace_id": "trace-train-5101",
+    "run_id": "train-5101",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "fraud_scorer",
+      "epochs": 2,
+      "batch_size": 512
+    },
+    "message": "Training fraud_scorer for 2 epochs from cached features."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-003",
+    "timestamp": "2026-11-22T03:00:05.000Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "job_queued",
+    "level": "INFO",
+    "trace_id": "trace-train-5102",
+    "run_id": "train-5102",
+    "span_id": "training-run",
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "churn_classifier",
+      "queue": "training"
+    },
+    "message": "Queued training run train-5102 for churn_classifier."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-004",
+    "timestamp": "2026-11-22T03:00:07.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "training_started",
+    "level": "INFO",
+    "trace_id": "trace-train-5102",
+    "run_id": "train-5102",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "churn_classifier",
+      "epochs": 2,
+      "batch_size": 256
+    },
+    "message": "Training churn_classifier for 2 epochs from cached features."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-005",
+    "timestamp": "2026-11-22T03:00:40.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "epoch_completed",
+    "level": "INFO",
+    "trace_id": "trace-train-5101",
+    "run_id": "train-5101",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "epoch": 1,
+      "loss": 0.5114
+    },
+    "message": "Epoch 1/2 loss 0.5114."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-006",
+    "timestamp": "2026-11-22T03:00:52.000Z",
+    "service": "monitoring",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "disk_usage_high",
+    "level": "WARN",
+    "trace_id": null,
+    "run_id": null,
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "disk_pct": 96
+    },
+    "message": "Disk usage on gpu-worker-03 at 96% (/scratch)."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-007",
+    "timestamp": "2026-11-22T03:00:55.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "epoch_completed",
+    "level": "INFO",
+    "trace_id": "trace-train-5102",
+    "run_id": "train-5102",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "epoch": 1,
+      "loss": 0.4402
+    },
+    "message": "Epoch 1/2 loss 0.4402."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-008",
+    "timestamp": "2026-11-22T03:01:20.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "epoch_completed",
+    "level": "INFO",
+    "trace_id": "trace-train-5101",
+    "run_id": "train-5101",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "epoch": 2,
+      "loss": 0.3871
+    },
+    "message": "Epoch 2/2 loss 0.3871."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-009",
+    "timestamp": "2026-11-22T03:01:21.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "training_completed",
+    "level": "INFO",
+    "trace_id": "trace-train-5101",
+    "run_id": "train-5101",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "model_name": "fraud_scorer"
+    },
+    "message": "Training of fraud_scorer completed."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-010",
+    "timestamp": "2026-11-22T03:01:23.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "checkpoint_cleanup_failed",
+    "level": "WARN",
+    "trace_id": "trace-train-5101",
+    "run_id": "train-5101",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {
+      "checkpoints_kept": 31,
+      "caused_by_event_id": "evt-dsk-006"
+    },
+    "message": "Could not delete old checkpoints with /scratch at 96%; 31 checkpoints kept on disk."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-011",
+    "timestamp": "2026-11-22T03:01:28.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "artifact_upload_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-5101",
+    "run_id": "train-5101",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "ARTIFACT_STAGING_FAILED",
+      "type": "resource",
+      "retryable": true
+    },
+    "attributes": {
+      "caused_by_event_id": "evt-dsk-010"
+    },
+    "message": "Could not stage fraud_scorer artifact: no space left on device."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-012",
+    "timestamp": "2026-11-22T03:01:29.000Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "run_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-5101",
+    "run_id": "train-5101",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "RUN_FAILED",
+      "type": "resource",
+      "retryable": true
+    },
+    "attributes": {
+      "caused_by_event_id": "evt-dsk-011"
+    },
+    "message": "Run train-5101 failed."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-013",
+    "timestamp": "2026-11-22T03:01:30.000Z",
+    "service": "trainer",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "training_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-5102",
+    "run_id": "train-5102",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "CHECKPOINT_WRITE_FAILED",
+      "type": "resource",
+      "retryable": true
+    },
+    "attributes": {
+      "model_name": "churn_classifier",
+      "attempt": 1,
+      "caused_by_event_id": "evt-dsk-006"
+    },
+    "message": "Training of churn_classifier stopped: could not write checkpoint (disk full)."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-014",
+    "timestamp": "2026-11-22T03:01:31.000Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "run_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-5102",
+    "run_id": "train-5102",
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "RUN_FAILED",
+      "type": "resource",
+      "retryable": true
+    },
+    "attributes": {
+      "caused_by_event_id": "evt-dsk-013"
+    },
+    "message": "Run train-5102 failed."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-015",
+    "timestamp": "2026-11-22T03:05:00.000Z",
+    "service": "monitoring",
+    "host": "gpu-worker-03",
+    "environment": "prod",
+    "event_type": "node_health_check_passed",
+    "level": "INFO",
+    "trace_id": null,
+    "run_id": null,
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": null,
+    "attributes": {},
+    "message": "gpu-worker-03 passed health check."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dsk-016",
+    "timestamp": "2026-11-22T03:05:10.000Z",
+    "service": "monitoring",
+    "host": "gpu-worker-01",
+    "environment": "prod",
+    "event_type": "metrics_export_failed",
+    "level": "ERROR",
+    "trace_id": null,
+    "run_id": null,
+    "span_id": null,
+    "parent_span_id": null,
+    "duration_ms": null,
+    "error": {
+      "code": "METRICS_PUSH_FAILED",
+      "type": "network",
+      "retryable": true
+    },
+    "attributes": {
+      "batch_size": 1024
+    },
+    "message": "Node agent on gpu-worker-01 failed to push metrics batch."
+  }
+]

@@ -1,0 +1,445 @@
+[
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-3926f28c105d",
+    "timestamp": "2026-11-01T00:00:00.004Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "job_queued",
+    "level": "INFO",
+    "trace_id": "trace-train-00001",
+    "run_id": "train-00001",
+    "attributes": {
+      "model_name": "price_elasticity",
+      "priority": "low"
+    },
+    "message": "Queued training run train-00001 for price_elasticity."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-f9eb0cb1e29c",
+    "timestamp": "2026-11-01T00:00:02.837Z",
+    "service": "trainer",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "features_requested",
+    "level": "INFO",
+    "trace_id": "trace-train-00001",
+    "run_id": "train-00001",
+    "span_id": "features-request",
+    "parent_event_id": "evt-3926f28c105d",
+    "attributes": {
+      "feature_view": "pricing_weekly",
+      "rows_requested": 3000000
+    },
+    "message": "Requested 3000000 rows of pricing_weekly from the feature store."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-dbc48e81973e",
+    "timestamp": "2026-11-01T00:00:05.896Z",
+    "service": "feature-store",
+    "host": "feature-store-01",
+    "environment": "prod",
+    "event_type": "feature_lookup_timeout",
+    "level": "ERROR",
+    "trace_id": "trace-train-00001",
+    "run_id": "train-00001",
+    "span_id": "feature-lookup",
+    "parent_span_id": "features-request",
+    "duration_ms": 3003,
+    "error": {
+      "code": "FEATURE_LOOKUP_TIMEOUT",
+      "type": "timeout",
+      "retryable": false
+    },
+    "attributes": {
+      "feature_view": "pricing_weekly",
+      "deadline_ms": 3000,
+      "attempt": 1
+    },
+    "message": "Feature lookup for pricing_weekly exceeded 3000 ms deadline (attempt 1)."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-4ef892276658",
+    "timestamp": "2026-11-01T00:00:06.094Z",
+    "service": "monitoring",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "metrics_export_failed",
+    "level": "ERROR",
+    "error": {
+      "code": "METRICS_PUSH_FAILED",
+      "type": "network",
+      "retryable": true
+    },
+    "attributes": {
+      "batch_size": 1164
+    },
+    "message": "Node agent on gpu-worker-04 failed to push metrics batch."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-94e31a61dbe2",
+    "timestamp": "2026-11-01T00:00:06.817Z",
+    "service": "trainer",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "training_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-00001",
+    "run_id": "train-00001",
+    "error": {
+      "code": "TRAINING_FAILED",
+      "type": "dependency",
+      "retryable": true
+    },
+    "message": "Training of price_elasticity stopped: feature lookup timeout."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-18f15f557203",
+    "timestamp": "2026-11-01T00:00:07.381Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "run_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-00001",
+    "run_id": "train-00001",
+    "error": {
+      "code": "RUN_FAILED",
+      "type": "dependency",
+      "retryable": true
+    },
+    "message": "Run train-00001 failed."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-2e05cb5c7427",
+    "timestamp": "2026-11-01T00:00:20.004Z",
+    "service": "orchestrator",
+    "host": "orchestrator-01",
+    "environment": "prod",
+    "event_type": "job_queued",
+    "level": "INFO",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "attributes": {
+      "model_name": "price_elasticity",
+      "priority": "low"
+    },
+    "message": "Queued training run train-00002 for price_elasticity."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-7ebf86734721",
+    "timestamp": "2026-11-01T00:00:20.809Z",
+    "service": "trainer",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "features_requested",
+    "level": "INFO",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "span_id": "features-request",
+    "parent_event_id": "evt-2e05cb5c7427",
+    "attributes": {
+      "feature_view": "pricing_weekly",
+      "rows_requested": 1200000
+    },
+    "message": "Requested 1200000 rows of pricing_weekly from the feature store."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-72e6babced20",
+    "timestamp": "2026-11-01T00:00:22.370Z",
+    "service": "feature-store",
+    "host": "feature-store-02",
+    "environment": "prod",
+    "event_type": "features_loaded",
+    "level": "INFO",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "span_id": "feature-lookup",
+    "parent_span_id": "features-request",
+    "duration_ms": 1556,
+    "attributes": {
+      "feature_view": "pricing_weekly",
+      "attempt": 1
+    },
+    "message": "Loaded pricing_weekly in 1556 ms (attempt 1)."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-faec9be4bcfc",
+    "timestamp": "2026-11-01T00:00:23.282Z",
+    "service": "data-validator",
+    "host": "validator-01",
+    "environment": "prod",
+    "event_type": "data_validation_passed",
+    "level": "INFO",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "attributes": {
+      "feature_view": "pricing_weekly",
+      "checks": 14
+    },
+    "message": "pricing_weekly passed schema and null-rate checks."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-c1d32a3af4d4",
+    "timestamp": "2026-11-01T00:00:24.602Z",
+    "service": "trainer",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "training_started",
+    "level": "INFO",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "parent_event_id": "evt-faec9be4bcfc",
+    "attributes": {
+      "model_name": "price_elasticity",
+      "epochs": 1,
+      "batch_size": 128
+    },
+    "message": "Training price_elasticity for 1 epochs."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-9c652b0537e6",
+    "timestamp": "2026-11-01T00:01:29.993Z",
+    "service": "model-registry",
+    "host": "registry-01",
+    "environment": "staging",
+    "event_type": "model_registered",
+    "level": "INFO",
+    "run_id": "deploy-00003",
+    "attributes": {
+      "model_name": "fraud_scorer",
+      "model_version": "7.28.5"
+    },
+    "message": "Registered fraud_scorer version 7.28.5."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-c4aa37dc76fb",
+    "timestamp": "2026-11-01T00:01:36.017Z",
+    "service": "serving",
+    "host": "serving-02",
+    "environment": "staging",
+    "event_type": "canary_started",
+    "level": "INFO",
+    "run_id": "deploy-00003",
+    "span_id": "canary",
+    "parent_event_id": "evt-9c652b0537e6",
+    "attributes": {
+      "traffic_percent": 5,
+      "model_version": "7.28.5"
+    },
+    "message": "Sending 5% of traffic to 7.28.5."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-c3ba13deef86",
+    "timestamp": "2026-11-01T00:01:43.691Z",
+    "service": "trainer",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "epoch_completed",
+    "level": "INFO",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "attributes": {
+      "epoch": 1,
+      "loss": 0.9507
+    },
+    "message": "Epoch 1/1 loss 0.9507."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-ad1ba7abe1c2",
+    "timestamp": "2026-11-01T00:01:45.525Z",
+    "service": "monitoring",
+    "host": "orchestrator-02",
+    "environment": "prod",
+    "event_type": "node_health_check_passed",
+    "level": "INFO",
+    "message": "orchestrator-02 passed health check."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-59a5b1fee08f",
+    "timestamp": "2026-11-01T00:01:55.971Z",
+    "service": "trainer",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "gpu_memory_high",
+    "level": "WARN",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "attributes": {
+      "gpu_mem_pct": 97
+    },
+    "message": "GPU memory above 92%."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-3f63bd0561e6",
+    "timestamp": "2026-11-01T00:02:04.854Z",
+    "service": "serving",
+    "host": "serving-02",
+    "environment": "staging",
+    "event_type": "canary_passed",
+    "level": "INFO",
+    "run_id": "deploy-00003",
+    "span_id": "canary",
+    "attributes": {
+      "model_version": "7.28.5",
+      "p95_ms": 73,
+      "error_rate": 0.002
+    },
+    "message": "Canary passed: p95 73 ms, error rate 0.2%."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-eab46415479c",
+    "timestamp": "2026-11-01T00:02:07.483Z",
+    "service": "serving",
+    "host": "serving-02",
+    "environment": "staging",
+    "event_type": "rollout_started",
+    "level": "INFO",
+    "run_id": "deploy-00003",
+    "parent_event_id": "evt-3f63bd0561e6",
+    "attributes": {
+      "model_version": "7.28.5"
+    },
+    "message": "Rolling out 7.28.5 to all replicas."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-72fd2a96fb1a",
+    "timestamp": "2026-11-01T00:02:15.123Z",
+    "service": "serving",
+    "host": "serving-02",
+    "environment": "staging",
+    "event_type": "rollout_completed",
+    "level": "INFO",
+    "run_id": "deploy-00003",
+    "attributes": {
+      "model_version": "7.28.5"
+    },
+    "message": "7.28.5 is serving all traffic."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-cc019474031b",
+    "timestamp": "2026-11-01T00:02:16.447Z",
+    "service": "trainer",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "cuda_oom",
+    "level": "ERROR",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "error": {
+      "code": "CUDA_OOM",
+      "type": "resource",
+      "retryable": false
+    },
+    "attributes": {
+      "gpu_mem_mb": 4096,
+      "requested_mb": 1317
+    },
+    "message": "CUDA out of memory on gpu-worker-04."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-451af1d69ed6",
+    "timestamp": "2026-11-01T00:02:16.788Z",
+    "service": "trainer",
+    "host": "gpu-worker-04",
+    "environment": "prod",
+    "event_type": "training_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "caused_by_event_id": "evt-cc019474031b",
+    "error": {
+      "code": "TRAINING_FAILED",
+      "type": "dependency",
+      "retryable": true
+    },
+    "message": "Training of price_elasticity stopped: cuda oom."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-bb2d0f88080b",
+    "timestamp": "2026-11-01T00:02:17.073Z",
+    "service": "orchestrator",
+    "host": "orchestrator-02",
+    "environment": "prod",
+    "event_type": "run_failed",
+    "level": "ERROR",
+    "trace_id": "trace-train-00002",
+    "run_id": "train-00002",
+    "caused_by_event_id": "evt-451af1d69ed6",
+    "error": {
+      "code": "RUN_FAILED",
+      "type": "dependency",
+      "retryable": true
+    },
+    "message": "Run train-00002 failed."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-153e26a2c0bd",
+    "timestamp": "2026-11-01T00:02:29.993Z",
+    "service": "model-registry",
+    "host": "registry-01",
+    "environment": "staging",
+    "event_type": "model_registered",
+    "level": "INFO",
+    "run_id": "deploy-00004",
+    "attributes": {
+      "model_name": "price_elasticity",
+      "model_version": "9.8.6"
+    },
+    "message": "Registered price_elasticity version 9.8.6."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-a8943b618676",
+    "timestamp": "2026-11-01T00:02:33.246Z",
+    "service": "serving",
+    "host": "serving-01",
+    "environment": "staging",
+    "event_type": "rollout_started",
+    "level": "INFO",
+    "run_id": "deploy-00004",
+    "parent_event_id": "evt-153e26a2c0bd",
+    "attributes": {
+      "model_version": "9.8.6"
+    },
+    "message": "Rolling out 9.8.6 to all replicas."
+  },
+  {
+    "schema_version": "1.1",
+    "event_id": "evt-d4c27c26847f",
+    "timestamp": "2026-11-01T00:02:38.662Z",
+    "service": "serving",
+    "host": "serving-03",
+    "environment": "staging",
+    "event_type": "rollout_completed",
+    "level": "INFO",
+    "run_id": "deploy-00004",
+    "attributes": {
+      "model_version": "9.8.6"
+    },
+    "message": "9.8.6 is serving all traffic."
+  }
+]
