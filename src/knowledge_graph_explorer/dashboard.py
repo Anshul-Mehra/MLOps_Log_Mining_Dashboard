@@ -341,7 +341,7 @@ def render_files(files, current, errors, static):
         f'{esc(folder.title())} <span>{len(groups[folder])}</span></button>'
         for folder in sorted(groups, key=lambda name: (order.get(name, 2), name)))
     parts = [
-        '<div class="page-heading"><div><h1>Log files</h1>'
+        '<div class="page-heading"><div><h1>Log files</h1><h2>sourced from <b>AWS S3</b></h2>'
         '<p>Every batch and streaming input. Open any of them as a <b>Knowledge graph</b>.</p></div></div>',
         f'<div class="segments" role="group" aria-label="Show files"><button type="button" class="segment" '
         f'data-folder="" aria-pressed="true">All <span>{len(files)}</span></button>{buttons}</div>',
