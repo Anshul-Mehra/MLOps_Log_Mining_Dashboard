@@ -6,12 +6,14 @@ This is Log Mining Dashboard that creates evidence-linked Knowledge graph,
 so L1 L2 Support Engineers, higher Management can trace a failure back to 
 its cause across services, runs and hosts. 
 
-All logic is in Python, with no third-party dependencies (Python 3.9+). The same code serves
+All logic is in Python 3.9+ and uses only the standard library, except the Blast radius graph, which
+needs [PyVis](https://pyvis.readthedocs.io/) (optional: without it the rest of the dashboard still works). The same code serves
 the interactive dashboard on your machine.
 
 ## Quick start
 
-You need Python 3.9 or newer. There is nothing to install.
+You need Python 3.9 or newer. To draw the Blast radius graph, install PyVis once with `pip install pyvis`
+(or `pip install -e .`, see below). Nothing else needs installing.
 
 From the project root (the folder that holds `run_dashboard.py`):
 
@@ -30,11 +32,17 @@ Run the source folder instead: `python src` (same as `python src serve`) starts 
 ## Sections
 A sliding pane on the left switches between three views.
 
+* **Log files** lists every file under `dataset/` (plus logs imported in this session), each with an Open Knowledge graph button.
 * **Knowledge graph** is the event graph, evidence inspector and timeline.
-* **Platform Health** is one row per service, added up across every file under `dataset/`. Imported logs are not counted.
-* **AWS S3 Log files** lists every file under `dataset/` (plus logs imported in this session), each with an Open Knowledge graph button.
+* **Platform Health** is one row per service. A selector above the grid switches between **All** (the default), **Batch**
+  (`dataset/batch/`) and **Streaming** (`dataset/streaming/`); the summary tiles and the Blast radius graph follow it.
+  Imported logs are not counted.
 
 ### How Platform Health is calculated
+
+Below the grid, a **Blast radius** graph (PyVis) draws the same data: each service is a node coloured by its status, and an
+arrow A → B means failures in A caused failures in B, with the number of failure events reached. It is drawn from the
+logged-cause links only and follows the selector.
 
 |Column|Meaning|
 |-|-|
@@ -64,7 +72,7 @@ pip install -e .
 mlops-knowledge-graph --open
 ```
 
-This installs two commands: `mlops-knowledge-graph` (the dashboard server, formerly
+This also installs PyVis. It installs two commands: `mlops-knowledge-graph` (the dashboard server, formerly
 `failure-graph-serve`) and `failure-graph-export` (the batch export).
 
 With a regular `pip install .`, `dataset/` is not part of the package, so pass
@@ -90,7 +98,8 @@ failure-graph-explorer/
 ├── src/                              # all code lives directly here (no package folder)
 │   ├── __init__.py                   # public API
 │   ├── __main__.py                   # python src [serve|export]
-│   ├── health.py                     # Platform Health figures and file summaries
+│   ├── health.py                     # Platform Health figures, All/Batch/Streaming scopes, file summaries
+│   ├── blast_radius.py               # Blast radius graph (PyVis)
 │   ├── dashboard.py                  # graph → self-contained HTML
 │   ├── server.py                     # local web server: dashboard, log import, downloads
 │   ├── export.py                     # batch export: graph JSON + standalone HTML
@@ -137,10 +146,14 @@ relationship rule. All events conform to the catalog's required attributes and t
 |batch\_ingest\_schema\_edge\_cases\_2026-11-24|21|Stitching edge cases, each explained in its `message`: legacy top-level refs, field aliases, `+05:30`/`-05:00` offsets and out-of-order rows, microsecond truncation, numeric ids, attributes-vs-legacy precedence, missing / duplicate / self references and unknown parent span (4 unresolved), span without trace, no event\_id, timestamp ties, missing level|
 |**streaming/**|||
 |stream\_ingest\_serving\_canary\_rollback\_2026-11-18|10|Canary error-rate spike → canary failed → rollback + deploy failed|
-|stream\_ingest\_feature\_pipeline\_retries\_2026-11-19|18|Interleaved runs: lookup timeout, retry, validation failure → run failed; parallel healthy run end to end|
+|stream\_ingest\_feature\_pipeline\_retries\_2026-11-19|18|Interleaved runs: lookup timeout, retry, trainer-side input validation failure → run failed; parallel healthy run end to end|
 |stream\_ingest\_post\_rollout\_regression\_2026-11-21|17|Canary passes, full rollout completes, **then** error rate regresses → automatic rollback + deploy failed; a clean deployment interleaved|
 |stream\_ingest\_oom\_retry\_recovery\_2026-11-22|27|GPU memory warning → CUDA OOM → run failed → retry at a smaller batch size succeeds (upstream trace reaches the OOM); an interleaved non-retryable timeout run|
 |stream\_ingest\_platform\_day\_2026-11-25|383|A full day with every pattern interleaved: 29 training runs (success, recovered retry, timeout, validation failure, OOM), 11 deployments (clean, canary failure, post-rollout regression), and a midday registry outage that fails two artifact uploads and one deployment, plus monitoring noise. CRLF line endings and blank lines|
+|stream\_ingest\_gpu\_driver\_crash\_loop\_2026-11-26|440|110 consecutive training attempts on gpu-worker-02/03: CUDA OOM → training failed → run failed. Gives the `trainer` service a failure rate above 50%, so it shows **Failing** in Platform Health|
+
+Input-validation failures (`data_validation_failed`) are logged by the `trainer` service, so the `data-validator`
+service has no failures and shows **Healthy** in Platform Health.
 
 ### Known gaps in the rules, kept visible on purpose
 

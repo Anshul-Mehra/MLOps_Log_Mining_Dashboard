@@ -8,7 +8,7 @@ version = "1.0.0"
 description = "Log Mining: stitch structured MLOps logs into an evidence-linked Knowledge graph and explore it in a local dashboard."
 readme = "README.md"
 requires-python = ">=3.9"
-dependencies = []
+dependencies = ["pyvis>=0.3.2"]
 
 [project.scripts]
 mlops-knowledge-graph = "server:main"
@@ -16,7 +16,7 @@ failure-graph-export = "export:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
-py-modules = ["dashboard", "export", "health", "server"]
+py-modules = ["blast_radius", "dashboard", "export", "health", "server"]
 packages = ["assets", "log_mining", "log_mining.rule_based"]
 
 [tool.setuptools.package-data]

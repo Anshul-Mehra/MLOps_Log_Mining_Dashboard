@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from dashboard import render_dashboard  # noqa: E402
-from health import service_health  # noqa: E402
+import blast_radius  # noqa: E402
+from health import health_scopes, service_health  # noqa: E402
 from log_mining.rule_based.correlation_rules import (  # noqa: E402
     build_graph, field, filter_graph, layout_groups, load_events, parse_events, traverse)
 from server import DashboardServer  # noqa: E402
@@ -162,6 +163,49 @@ class PlatformHealth(unittest.TestCase):
                    "event_type": "step_failed", "trace_id": "t"} for i, service in enumerate(("a", "b"))]
         rows = service_health([build_graph(*parse_events(json.dumps(events)))])
         self.assertEqual([row["impacted"] for row in rows], [[], []])
+
+
+class HealthScopes(unittest.TestCase):
+    @staticmethod
+    def two_folders():
+        return {"streaming": [graph_of("stream_ingest_serving_canary_rollback_2026-11-18.ndjson")],
+                "batch": [graph_of("batch_ingest_registry_outage_2026-11-20.json")]}
+
+    def test_all_batch_and_streaming_scopes(self):
+        scopes = health_scopes(self.two_folders())
+        self.assertEqual([s["scope"] for s in scopes], ["all", "batch", "streaming"])
+        self.assertEqual([s["files"] for s in scopes], [2, 1, 1])
+        events = [sum(row["events"] for row in s["rows"]) for s in scopes]
+        self.assertEqual(events[0], events[1] + events[2])
+
+    def test_one_folder_offers_only_all(self):
+        self.assertEqual([s["scope"] for s in health_scopes({"logs": [graph_of("batch_ingest_registry_outage_2026-11-20.json")]})], ["all"])
+
+    def test_impact_counts_match_blast_radius(self):
+        rows = {row["service"]: row for row in health_scopes(self.two_folders())[1]["rows"]}
+        registry = rows["model-registry"]
+        self.assertEqual(sorted(registry["impact_counts"]), registry["impacted"])
+        self.assertEqual(registry["impact_counts"], {"orchestrator": 2, "serving": 1, "trainer": 1})
+
+    def test_dashboard_has_selector_and_one_grid_per_scope(self):
+        scopes = health_scopes(self.two_folders())
+        server = {"samples": [], "current": None, "query": "", "overview": {"files": [], "errors": [], "health": scopes}}
+        page = render_dashboard(graph_of("batch_ingest_registry_outage_2026-11-20.json"), "x.json", server=server)
+        self.assertEqual(page.count('class="health-scope" data-scope='), 3)
+        self.assertEqual(page.count('class="health-scope" data-scope="all">'), 1)   # All is shown first
+        self.assertEqual(page.count('class="health-scope" data-scope="batch" hidden>'), 1)
+        self.assertEqual(page.count("data-scope-button="), 3)
+        self.assertEqual(page.count('<table class="health-table">'), 3)
+
+    @unittest.skipUnless(blast_radius.available(), "PyVis is not installed")
+    def test_blast_radius_frame_and_data(self):
+        graph = blast_radius.blast_graph(health_scopes(self.two_folders()))
+        self.assertIn('sandbox="allow-scripts"', graph["frame"])
+        self.assertNotIn("<", graph["data"])
+        data = json.loads(graph["data"])
+        self.assertEqual(set(data), {"all", "batch", "streaming"})
+        self.assertIn("model-registry", {node["id"] for node in data["batch"]["nodes"]})
+        self.assertTrue(data["batch"]["edges"])
 
 
 class Rendering(unittest.TestCase):

@@ -20,7 +20,7 @@ not reachable from other machines.
 """
 
 import argparse
-from collections import OrderedDict
+from collections import OrderedDict, defaultdict
 import json
 import mimetypes
 from http import HTTPStatus
@@ -32,7 +32,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 import webbrowser
 
 from dashboard import render_dashboard
-from health import file_summary, service_health
+from health import file_summary, health_scopes
 from log_mining.rule_based.correlation_rules import MAX_BYTES, build_graph, load_events, parse_events
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -79,10 +79,10 @@ class DashboardServer(ThreadingHTTPServer):
         """Stitch every bundled file for the Log files and Platform Health views.
 
         Read on each page load, so edits to the files show on refresh. Health
-        counts bundled files only; imports are listed but not added, so that
+        (All, Batch, Streaming) counts bundled files only; imports are listed but not added, so that
         importing a copy of a bundled file cannot double its failures.
         """
-        files, graphs, errors = [], [], []
+        files, by_folder, errors = [], defaultdict(list), []
         for key, path in self.samples.items():
             folder = key.rpartition("/")[0] or "logs"
             try:
@@ -90,13 +90,13 @@ class DashboardServer(ThreadingHTTPServer):
             except (OSError, ValueError, RecursionError) as error:
                 errors.append((key, str(error)))
                 continue
-            graphs.append(graph)
+            by_folder[folder].append(graph)
             files.append(file_summary(f"sample={key}", path.name, folder, graph))
         with self.lock:
             uploads = list(self.uploads.items())
         for upload_id, (name, parsed) in uploads:
             files.append(file_summary(f"upload={upload_id}", name, "imported", build_graph(*parsed)))
-        return {"files": files, "health": service_health(graphs), "errors": errors}
+        return {"files": files, "health": health_scopes(by_folder), "errors": errors}
 
     def get_upload(self, upload_id):
         with self.lock:

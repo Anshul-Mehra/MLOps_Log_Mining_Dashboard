@@ -217,6 +217,7 @@
   new ResizeObserver(fit).observe($("graph-viewport"));
   render();
   setupPane();
+  setupHealth();
   setupImport();
 
   // ---- Side pane and its three views ------------------------------------
@@ -270,10 +271,10 @@
     for (const link of document.querySelectorAll(".pane-button")) {
       link.addEventListener("click", () => { open = false; paint(); });
     }
-    for (const button of document.querySelectorAll(".segment")) {
+    for (const button of document.querySelectorAll("#view-files .segment")) {
       button.addEventListener("click", () => {
         const folder = button.dataset.folder;
-        for (const other of document.querySelectorAll(".segment")) other.setAttribute("aria-pressed", String(other === button));
+        for (const other of document.querySelectorAll("#view-files .segment")) other.setAttribute("aria-pressed", String(other === button));
         for (const group of document.querySelectorAll(".file-group")) group.hidden = Boolean(folder) && group.dataset.folder !== folder;
       });
     }
@@ -282,6 +283,22 @@
     show();
     // Animate only later changes, not the saved state being restored on load.
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.add("pane-ready")));
+  }
+
+  // ---- Platform Health: All / Batch / Streaming selector ------------------
+  // Python renders one grid per scope and the graph data for each; this only shows one and
+  // tells the blast radius frame (a PyVis page) which nodes and edges to draw.
+  function setupHealth() {
+    const buttons = [...document.querySelectorAll("[data-scope-button]")];
+    if (!buttons.length) return;
+    const frame = $("blast-frame"), source = $("blast-data");
+    const graphs = source ? JSON.parse(source.textContent) : {};
+    const show = scope => {
+      for (const b of buttons) b.setAttribute("aria-pressed", String(b.dataset.scopeButton === scope));
+      for (const panel of document.querySelectorAll(".health-scope")) panel.hidden = panel.dataset.scope !== scope;
+      if (frame && graphs[scope]) frame.contentWindow.postMessage({ type: "blast", ...graphs[scope] }, "*");
+    };
+    for (const b of buttons) b.addEventListener("click", () => show(b.dataset.scopeButton));
   }
 
   // ---- Import dialog (only present when served by server.py) -------------

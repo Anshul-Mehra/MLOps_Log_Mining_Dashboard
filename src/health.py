@@ -14,6 +14,9 @@ file) and the results are added together here.
                      Degraded - at least one failure
                      Healthy  - no failures
   Depends on         declared in assets/service_dependencies.json, not inferred
+
+The Platform Health view can show All files, only Batch or only Streaming; see health_scopes().
+  Impact counts      per impacted service, how many of its failure events were reached (blast radius graph).
 """
 
 from collections import defaultdict
@@ -37,8 +40,9 @@ def service_health(graphs, dependencies=None):
     events = defaultdict(int)
     failures = defaultdict(list)  # service -> [(time_ms, event_type)]
     impacted = defaultdict(set)
+    reached = defaultdict(set)  # (service, other service) -> {(graph number, event key)}
 
-    for graph in graphs:
+    for number, graph in enumerate(graphs):
         by_key = {node["key"]: node for node in graph["nodes"]}
         caused = {key: [] for key in by_key}
         for edge in graph["edges"]:
@@ -55,6 +59,7 @@ def service_health(graphs, dependencies=None):
                 target = by_key[other]
                 if target["status"] == "failure" and target["service"] != service:
                     impacted[service].add(target["service"])
+                    reached[service, target["service"]].add((number, other))
 
     rows = []
     for service, total in events.items():
@@ -76,12 +81,33 @@ def service_health(graphs, dependencies=None):
             "failures": len(failed),
             "failure_rate": rate,
             "impacted": sorted(impacted.get(service, ())),
+            "impact_counts": {other: len(keys) for (name, other), keys in sorted(reached.items()) if name == service},
             "common_failure": common,
             "last_failure_ms": max((time_ms for time_ms, _ in failed), default=None),
             "depends_on": dependencies.get(service, []),
         })
     rows.sort(key=lambda row: (SEVERITY[row["status"]], -row["failures"], row["service"]))
     return rows
+
+
+FOLDER_ORDER = {"batch": 0, "streaming": 1}
+SCOPE_LABELS = {"batch": "Batch", "streaming": "Streaming"}
+
+
+def health_scopes(graphs_by_folder, dependencies=None):
+    """What the Platform Health selector offers: All first, then one scope per folder.
+
+    Returns [{"scope", "label", "files", "rows"}]. With a single folder there is only "All".
+    """
+    folders = sorted(graphs_by_folder, key=lambda name: (FOLDER_ORDER.get(name, 2), name))
+    everything = [graph for folder in folders for graph in graphs_by_folder[folder]]
+    scopes = [{"scope": "all", "label": "All", "files": len(everything),
+               "rows": service_health(everything, dependencies)}]
+    if len(folders) > 1:
+        scopes += [{"scope": folder, "label": SCOPE_LABELS.get(folder, folder.title()),
+                    "files": len(graphs_by_folder[folder]),
+                    "rows": service_health(graphs_by_folder[folder], dependencies)} for folder in folders]
+    return scopes
 
 
 def file_summary(key, name, folder, graph):

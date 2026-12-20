@@ -20,7 +20,8 @@ import json
 import math
 import re
 
-from health import file_summary, service_health
+from blast_radius import blast_graph
+from health import file_summary, health_scopes
 from log_mining.rule_based.correlation_rules import (
     EPOCH, MAX_BYTES, MAX_EVENTS, _adjacency, _reachable, field, layout_groups)
 
@@ -371,8 +372,8 @@ def render_files(files, current, errors, static):
     return "".join(parts)
 
 
-def render_health(rows, scope):
-    """The Platform Health view: summary tiles and the service grid."""
+def render_health_grid(rows):
+    """Summary tiles and the service grid for one set of rows."""
     tiles = "".join(
         f'<div class="metric"><span class="metric-icon {tone}">{icon(name)}</span><div>'
         f'<div class="metric-label">{label}</div><strong>{value}</strong></div></div>'
@@ -404,13 +405,52 @@ def render_health(rows, scope):
                 "Most common failure", "Last failure (UTC)", "Depends on")
     head = "".join(f'<th scope="col">{text}</th>' for text in headings)
     return (
-        f'<div class="page-heading"><div><h1>Platform Health</h1><p>{esc(scope)}</p></div></div>'
         f'<div class="metrics">{tiles}</div>'
         f'<section class="surface health-panel"><div class="table-scroll" tabindex="0" aria-label="Service health">'
-        f'<table class="health-table"><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div></section>'
+        f'<table class="health-table"><thead><tr>{head}</tr></thead><tbody>{"".join(body)}</tbody></table></div></section>')
+
+
+def render_blast(scopes):
+    """The Blast radius panel (PyVis graph in a sandboxed frame) plus every scope's graph data."""
+    graph = blast_graph(scopes)
+    if graph["frame"] is None:
+        body = ('<p class="notice-inline blast-missing">Install PyVis to draw this graph: '
+                '<code>pip install pyvis</code></p>')
+    else:
+        body = graph["frame"] + f'<script type="application/json" id="blast-data">{graph["data"]}</script>'
+    return (
+        '<section class="surface blast-panel" aria-labelledby="blast-title">'
+        '<div class="panel-heading"><div class="panel-title"><div class="title-line">'
+        f'{icon("route")}<h2 id="blast-title">Blast radius</h2></div>'
+        '<p>An arrow means failures in the first service caused failures in the second, following logged causes only. '
+        'The number is how many failure events were reached. Drag nodes to rearrange.</p></div></div>'
+        f'{body}'
+        '<div class="graph-footer"><div class="legend" aria-label="Blast radius legend">'
+        '<span><i class="status-dot failure"></i> Failing</span>'
+        '<span><i class="status-dot warning"></i> Degraded</span>'
+        '<span><i class="status-dot success"></i> Healthy</span>'
+        '<span><i class="legend-line"></i> Caused failures in</span></div></div></section>')
+
+
+def render_health(scopes, scope_text):
+    """The Platform Health view: scope selector, one grid per scope (the page shows one), blast radius."""
+    scopes = scopes or [{"scope": "all", "label": "All", "files": 0, "rows": []}]
+    parts = [f'<div class="page-heading"><div><h1>Platform Health</h1><p>{esc(scope_text)}</p></div></div>']
+    if len(scopes) > 1:
+        buttons = "".join(
+            f'<button type="button" class="segment" data-scope-button="{esc(item["scope"])}" '
+            f'aria-pressed="{"true" if index == 0 else "false"}">{esc(item["label"])} <span>{item["files"]}</span></button>'
+            for index, item in enumerate(scopes))
+        parts.append(f'<div class="segments" role="group" aria-label="Show services from">{buttons}</div>')
+    for index, item in enumerate(scopes):
+        parts.append(f'<div class="health-scope" data-scope="{esc(item["scope"])}"{"" if index == 0 else " hidden"}>'
+                     f'{render_health_grid(item["rows"])}</div>')
+    parts.append(render_blast(scopes))
+    parts.append(
         '<p class="health-note"><b>Status:</b> Failing above a 50% failure rate, Degraded with any failure, '
         'otherwise Healthy. <b>Blast radius:</b> other services that failed because of this one, following '
         'logged causes only. <b>Depends on:</b> the declared service map.</p>')
+    return "".join(parts)
 
 
 def render_dashboard(graph, dataset_name, *, server=None, css=None):
@@ -459,7 +499,7 @@ def render_dashboard(graph, dataset_name, *, server=None, css=None):
     else:
         current = "static"
         files = [file_summary(current, dataset_name, "logs", graph)] if graph["nodes"] else []
-        overview = {"files": files, "health": service_health([graph]), "errors": []}
+        overview = {"files": files, "health": health_scopes({"logs": [graph]}), "errors": []}
         scope = f"Computed from {dataset_name}."
 
     if graph["nodes"]:

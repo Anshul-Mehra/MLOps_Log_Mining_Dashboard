@@ -499,3 +499,10 @@ textarea { resize: vertical; font-family: var(--mono); line-height: 1.5; }
 .signature { color: #d32f2f; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .signature mark { color: #d32f2f; background: #fff1a8; padding: 2px 6px; border-radius: 4px; }
 @media (max-width: 530px) { .signature { font-size: 11px; } }
+
+/* Platform Health: scope selector and blast radius */
+.blast-panel { margin-top: 17px; overflow: hidden; }
+.blast-frame { display: block; width: 100%; height: 392px; border: 0; border-top: 1px solid #e8eaf4; border-bottom: 1px solid #e8eaf4; background: #f8f9fe; }
+.blast-missing { padding: 4px 15px 14px; }
+.blast-missing code { font-family: var(--mono); color: #3d3498; }
+.segments + .health-scope { margin-top: 8px; }
