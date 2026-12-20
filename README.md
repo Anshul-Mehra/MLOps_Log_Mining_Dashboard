@@ -8,10 +8,10 @@ This above dashboard Correlates Logs of 7 different ML Ops Services into one coh
  Orchestrator-->Data Validator-->Feature-Store-->Model Training-->Model Registery-->Serving-->Monitoring
 -------------   --------------   -------------   --------------   ---------------   -------   --------------
       |             |               |                |               |                |          |
-    Logs     +    Logs        +    Logs       +    Logs        +   Logs         +   Logs    +  Logs   = Knowledge Graph (Error Graph)
-                                                                                                        Platform health
-                                                                                                        Blast Radius
-                                                                                                        Root Cause Analysis   
+    Logs  + Logs  +    Logs   +    Logs   +   Logs  +  Logs   +  Logs   =      Knowledge Graph (Error Graph)
+                                                                               Platform health
+                                                                               Blast Radius
+                                                                               Root Cause Analysis   
 
 
 This is Log Mining Dashboard that creates evidence-linked Knowledge graph, Shows platform Health, Identifies Blast Radius, Shows Root Cause Analysis < 1 minute
